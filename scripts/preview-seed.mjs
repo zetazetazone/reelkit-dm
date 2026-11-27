@@ -1,4 +1,4 @@
-// Sample data for the local preview (scripts/preview.sh): about 45 days of DMs from made-up people, six automations,
+// Sample data for the local preview (scripts/preview.mjs): about 45 days of DMs from made-up people, six automations,
 // tags, read receipts, button taps and link opens. Prints SQL. Deterministic apart from the clock.
 let x = 42; const rnd = () => ((x = (x * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
 const pick = (a) => a[Math.floor(rnd() * a.length)];
