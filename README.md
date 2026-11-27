@@ -44,6 +44,8 @@ Set aside about 45 minutes. Most of it is clicking through Meta's developer site
 
 ## Set it up
 
+The full step-by-step guide, for people and for AI agents: [docs/GUIDE.md](docs/GUIDE.md).
+
 ### 1. Get the code
 
 Open a terminal. On a Mac that's the **Terminal** app; on Windows, **PowerShell**. Then paste:

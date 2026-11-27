@@ -23,8 +23,10 @@
 //                        --at 2026-11-27T15:00:00Z  --go | --pause
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = new URL("..", import.meta.url).pathname;
+const root = fileURLToPath(new URL("..", import.meta.url)); // a real path on Windows too (URL.pathname is "/C:/...")
 const readFileOr = (f) => { try { return readFileSync(root + f, "utf8"); } catch { return ""; } };
 const env = { ...Object.fromEntries(readFileOr(".env").split("\n").map((l) => l.match(/^([A-Z_]+)=(.*)$/)).filter(Boolean).map((m) => [m[1], m[2].replace(/^["']|["']$/g, "")])), ...process.env };
 const BASE = (env.REELKIT_DM_URL ?? readFileOr("src/brand.ts").match(/ORIGIN\s*=\s*"([^"]+)"/)?.[1] ?? "").replace(/\/$/, "");
@@ -36,7 +38,7 @@ const [cmd, ...rest] = process.argv.slice(2);
 const flags = {}, args = [];
 for (let i = 0; i < rest.length; i++) rest[i].startsWith("--") ? (flags[rest[i].slice(2)] = rest[i + 1] && !rest[i + 1].startsWith("--") ? rest[++i] : true) : args.push(rest[i]);
 
-const sql = (q) => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", DB, "--remote", "--json", "--command", q], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }))[0].results;
+const sql = (q) => JSON.parse(execFileSync(process.execPath, [join(root, "node_modules", "wrangler", "bin", "wrangler.js"), "d1", "execute", DB, "--remote", "--json", "--command", q], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }))[0].results;
 const auth = { Authorization: "Basic " + Buffer.from("cli:" + env.ADMIN_PASSWORD).toString("base64"), "User-Agent": "curl/8 reelkit-dm-cli" };
 async function call(path, body) {
   const r = await fetch(BASE + path, { method: "POST", redirect: "manual", headers: { ...auth, "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body ?? {}) });

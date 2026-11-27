@@ -44,6 +44,8 @@ Reserva unos 45 minutos. Casi todo es hacer clic en el sitio de desarrolladores 
 
 ## Instálalo
 
+La guía completa paso a paso, para personas y para agentes de IA: [docs/GUIA.md](docs/GUIA.md).
+
 ### 1. Descarga el código
 
 Abre una terminal. En Mac es la app **Terminal**; en Windows, **PowerShell**. Luego pega:

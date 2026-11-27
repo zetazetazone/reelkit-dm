@@ -1,8 +1,8 @@
 # SETUP.md: from this folder to a live Reelkit DM
 
-**If you're a person:** you don't need this page. Run `npm run setup` and follow it. The README has the short version.
+**If you're a person:** you don't need this page. Read [docs/GUIDE.md](docs/GUIDE.md) (en español: [docs/GUIA.md](docs/GUIA.md)).
 
-**If you're Claude (or another coding agent):** the user said "set this up". This page is your runbook. Assume they have never used a terminal: explain each step in a sentence of plain words before you do it, do everything you can yourself, and only hand them what needs their hands (signing in, clicking in Meta's dashboard, pasting a secret into `.env`). One thing at a time. Tick steps off in chat as they land.
+**If you're Claude (or another coding agent):** the user said "set this up". This page is your runbook. Talk in the language the user writes in (Spanish or English). Assume they have never used a terminal: explain each step in a sentence of plain words before you do it, do everything you can yourself, and only hand them what needs their hands (signing in, clicking in Meta's dashboard, pasting a secret into `.env`). One thing at a time. Tick steps off in chat as they land.
 
 ## Rules
 
@@ -20,20 +20,21 @@ Check, and help with whatever is missing:
 - They have a **Facebook account** they can log in to (for Meta's developer site).
 - A **Cloudflare account** is created during setup if they don't have one. Free to start.
 
-## 1. Three answers
+## 1. Four answers
 
 Ask, one at a time:
 
-1. Their Instagram username.
-2. Their name or business name. It's shown on the privacy page Meta requires.
-3. A contact email. Also shown on that page, so one they're fine with being public.
+1. The console's language: Spanish (`es`) or English (`en`). Default to the language they write to you in.
+2. Their Instagram username.
+3. Their name or business name. It's shown on the privacy page Meta requires.
+4. A contact email. Also shown on that page, so one they're fine with being public.
 
 Optional: their website, and one link their DMs should be able to send (a site, shop or community). Without one, setup uses their Instagram profile, and they can change it later in the console's Settings.
 
 ## 2. Run setup
 
 ```bash
-npm run setup -- --handle=<username> --business="<name>" --email=<email>
+npm run setup -- --language=<es|en> --handle=<username> --business="<name>" --email=<email>
 ```
 
 Add `--website=<site>` and `--link=<https link>` if they gave them.
@@ -102,7 +103,33 @@ From a **second** Instagram account (a friend's or a spare; a message to yoursel
 
 Done = both worked. Show them where things are: the console address, `MY-SETUP.md`, `npm run check`, `npm run update`.
 
-## 6. Offer the extras, one question each
+## 6. Build their automations
+
+Ask what they want people to get, then build it. One automation at a time, and test each before the next.
+
+**In the console (best for them to learn):** walk them through Automation → New Automation → a template → the **When...** card (post or reel, keyword) → the **Send Message** card (text, link button) → **Test** → **Publish**. The templates:
+
+| They want | Template |
+| --- | --- |
+| A keyword comment gets a DM with a link | Comment keyword → DM link |
+| The link only for followers, the rest asked to follow | Comment keyword → link for followers |
+| A DM keyword gets the link, plus a reminder | DM keyword → link + follow-up |
+| Thank story replies / story mentions | Story reply → tag and hand to the AI / Story Mention Reply |
+
+**From the terminal (`scripts/fc.mjs`, for you):** it signs in with `ADMIN_PASSWORD` from `.env` and goes through the console's own checks.
+
+```bash
+node scripts/fc.mjs list                         # every automation with its id
+node scripts/fc.mjs posts                        # recent posts and reels with their media ids
+node scripts/fc.mjs show <id> --json > a.json    # the whole graph of one automation
+node scripts/fc.mjs copy <id> --post <media id> --keyword "GUIDE" --name "Guide reel" --publish
+node scripts/fc.mjs copy <id> --graph a.json --post next --publish   # a graph you edited
+node scripts/fc.mjs test <id>                    # a 3-digit code to DM from a second account
+```
+
+To make many alike (one per reel), build one in the console, check it with **Test**, then `copy` it per media id with `--post` and `--keyword`, and change the message by editing the JSON from `show --json` (the bubbles' `text` and the buttons' `url`). Rules: a DM keyword can start only one automation; one comment trigger per automation; messages only go out within 24 hours of the person's last message, comment or tap.
+
+## 7. Offer the extras, one question each
 
 - **Phone alerts** (recommended): install the free ntfy app, subscribe to a long random topic, put it in `.env` as `ALERT_TOPIC=`, run `npm run setup`.
 - **Workers Paid** ($5 a month): once people message them daily. See docs/HOW-IT-WORKS.md, "What it costs to run".
