@@ -63,19 +63,20 @@ export const STAGE_COLOR: Record<string, string> = {
 
 // --canvas = the page and the sidebar, --panel = what sits on it, --bg = the Inbox's own panes. --pri in light mode is
 // deep enough for white button text and for links on the canvas (5:1); --mut clears 4.5:1 on the canvas too.
-const DARK = `--bg:#000;--ink:#f5f5f5;--mut:#a8a8a8;--line:#2a2a2a;--hover:#161616;--sel:#1f1f1f;--soft:#262626;--field:#121212;--elev:#121212;
---canvas:#0a0a0a;--panel:#141414;--navon:#2c2c2c;--navhov:#1c1c1c;--up:#4ac26b;--down:#ff6b6b;--series2:#8c8c8c;
---btn2:#363636;--track:#363636;--out:#4a5df9;--pri:#3b9eff;--link:#e0f1ff;--red:#ff3040;--green:#5fd068;--amber:#f5b041;color-scheme:dark`;
-const LIGHT = `--bg:#fff;--ink:#1f1f1f;--mut:#6b6b6b;--line:#d9d9d9;--hover:#f7f7f7;--sel:#efefef;--soft:#efefef;--field:#fafafa;--elev:#fff;
---canvas:#f5f5f5;--panel:#fff;--navon:#dcdcdc;--navhov:#e9e9e9;--up:#1a7f37;--down:#c62828;--series2:#7a7a7a;
---btn2:#efefef;--track:#d9d9d9;--out:#4a5df9;--pri:#0064e0;--link:#00376b;--red:#d93848;--green:#2fb85a;--amber:#b87400;color-scheme:light`;
+const DARK = `--bg:#000;--ink:#ebedee;--mut:#a3abaf;--line:#2a2a2a;--hover:#161616;--sel:#1f1f1f;--soft:#262626;--field:#121212;--elev:#121212;
+--canvas:#0b0c0d;--panel:#141618;--navon:#2c2c2c;--navhov:#1c1c1c;--up:#4ac26b;--down:#ff6b6b;--series2:#8c8c8c;
+--btn2:#363636;--track:#363636;--out:#6a3df0;--pri:#a58bff;--prifg:#0b0c0d;--link:#d6cbff;--red:#ff3040;--green:#5fd068;--amber:#f5b041;color-scheme:dark`;
+const LIGHT = `--bg:#fff;--ink:#0b0c0d;--mut:#4c5458;--line:#d9d9d9;--hover:#f7f7f7;--sel:#efefef;--soft:#efefef;--field:#fafafa;--elev:#fff;
+--canvas:#f5f7f8;--panel:#fff;--navon:#dcdcdc;--navhov:#e9e9e9;--up:#1a7f37;--down:#c62828;--series2:#7a7a7a;
+--btn2:#efefef;--track:#d9d9d9;--out:#6a3df0;--pri:#6a3df0;--prifg:#fff;--link:#4a22c4;--red:#d93848;--green:#2fb85a;--amber:#b87400;color-scheme:light`;
 
 const CHEV = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238e8e8e' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")`;
 
-// The app's mark: one emoji, used as the logo (rail, login page) and the site icon, so they always match.
-export const LOGO = "📫";
-// The site icon: the logo emoji as an SVG, inline on every page and served at /favicon.ico for anything that asks there.
-export const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">${LOGO}</text></svg>`;
+// The app's mark: Reelkit's Toma under an open clapper (logo v2). One SVG is the logo (rail, login page) and the site icon, so they always match.
+export const FAVICON_SVG = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#000000\"/><path fill=\"#ffffff\" d=\"M13 24.5 H22.25 L19.5 32 H13 A2 2 0 0 1 11 30 V26.5 A2 2 0 0 1 13 24.5 Z M28 24.5 H33.75 L31 32 H25.25 Z M39.5 24.5 H45.25 L42.5 32 H36.75 Z M51 24.5 H51 A2 2 0 0 1 53 26.5 V30 A2 2 0 0 1 51 32 H48.25 Z\"/><path class=\"rk-upper\" fill=\"#ffffff\" transform=\"rotate(-12 11 23)\" d=\"M13 15.5 H22.25 L19.5 23 H13 A2 2 0 0 1 11 21 V17.5 A2 2 0 0 1 13 15.5 Z M28 15.5 H33.75 L31 23 H25.25 Z M39.5 15.5 H45.25 L42.5 23 H36.75 Z M51 15.5 H51 A2 2 0 0 1 53 17.5 V21 A2 2 0 0 1 51 23 H48.25 Z\"/><path fill=\"#ffffff\" fill-rule=\"evenodd\" d=\"M20.91 34 H43.09 A22 22 0 0 1 53.63 57 H10.37 A22 22 0 0 1 20.91 34 Z M20.5 45 A4 4 0 1 0 28.5 45 A4 4 0 1 0 20.5 45 Z M35.5 45 A4 4 0 1 0 43.5 45 A4 4 0 1 0 35.5 45 Z\"/></svg>";
+export const LOGO = FAVICON_SVG.replace("<svg ", '<svg width="100%" height="100%" ');
+// The wordmark "reelkit", Bricolage Grotesque 700 cut to paths (no font to load), letters in the text colour, i-dot = piloto.
+export const WORDMARK = "<svg viewBox=\"1.21 34 216.4 70\" height=\"20\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M3.24 100V76.83L3.21 56H13.79L13.48 74.23H14.18Q14.68 67.12 16.18 62.91Q17.68 58.7 20 56.85Q22.32 55.01 25.24 55.01Q26.68 55.01 28.24 55.39Q29.79 55.78 31.32 56.61L30.69 69.95Q28.97 68.98 27.32 68.51Q25.67 68.04 24.19 68.04Q21.34 68.04 19.35 69.8Q17.36 71.56 16.31 74.97Q15.27 78.38 15.27 83.25V100Z M52.88 101.16Q46.89 101.16 42.75 99.41Q38.61 97.65 36.01 94.56Q33.41 91.47 32.23 87.43Q31.05 83.39 31.05 78.81Q31.05 74.03 32.27 69.71Q33.5 65.39 36.04 62.04Q38.58 58.7 42.57 56.76Q46.56 54.83 52.09 54.83Q57.51 54.83 61.44 56.7Q65.37 58.57 67.78 61.94Q70.19 65.32 70.99 69.81Q71.78 74.31 70.99 79.62L38.58 80.14V73.31L61.8 72.87L60.06 76.83Q60.48 72.9 59.73 70.15Q58.97 67.4 57.11 65.93Q55.24 64.46 52.09 64.46Q48.74 64.46 46.65 66.18Q44.57 67.89 43.66 70.98Q42.74 74.07 42.74 78.24Q42.74 85.29 45.31 88.66Q47.87 92.04 53.01 92.04Q55.34 92.04 56.89 91.4Q58.44 90.77 59.39 89.63Q60.33 88.49 60.7 86.98Q61.07 85.47 60.97 83.74L72.08 84.38Q72.27 87.34 71.38 90.3Q70.48 93.25 68.26 95.7Q66.03 98.14 62.24 99.65Q58.46 101.16 52.88 101.16Z M95.04 101.16Q89.05 101.16 84.91 99.41Q80.76 97.65 78.17 94.56Q75.57 91.47 74.39 87.43Q73.21 83.39 73.21 78.81Q73.21 74.03 74.43 69.71Q75.65 65.39 78.19 62.04Q80.74 58.7 84.72 56.76Q88.71 54.83 94.24 54.83Q99.66 54.83 103.6 56.7Q107.53 58.57 109.94 61.94Q112.35 65.32 113.14 69.81Q113.94 74.31 113.14 79.62L80.74 80.14V73.31L103.95 72.87L102.22 76.83Q102.64 72.9 101.88 70.15Q101.13 67.4 99.27 65.93Q97.4 64.46 94.24 64.46Q90.89 64.46 88.81 66.18Q86.73 67.89 85.81 70.98Q84.9 74.07 84.9 78.24Q84.9 85.29 87.46 88.66Q90.03 92.04 95.17 92.04Q97.5 92.04 99.05 91.4Q100.6 90.77 101.54 89.63Q102.49 88.49 102.86 86.98Q103.23 85.47 103.13 83.74L114.23 84.38Q114.43 87.34 113.53 90.3Q112.64 93.25 110.41 95.7Q108.18 98.14 104.4 99.65Q100.61 101.16 95.04 101.16Z M116.55 100V41.75H128.65V100Z M132.64 100V41.75H144.46V72.96Q147.53 71.55 149.89 69.58Q152.25 67.61 153.97 65.3Q155.69 62.98 156.76 60.6Q157.83 58.21 158.37 55.97H172.19Q171.32 59.2 169.57 62.31Q167.81 65.43 165.22 68.18Q162.62 70.93 159.23 73.12Q155.84 75.3 151.78 76.67V77.34Q157.02 76.6 160.38 77.3Q163.75 78 165.73 79.76Q167.7 81.52 168.78 84.1Q169.85 86.69 170.47 89.79L172.48 100H159.42L158.41 92.79Q157.98 89.83 157.18 87.39Q156.39 84.96 154.39 83.48Q152.39 81.99 148.34 81.98L144.46 81.97V100Z M174.8 100V56H186.9V100Z M207.76 100.95Q200.46 100.95 196.83 97.14Q193.19 93.34 193.19 85.46V65.53H188.19V57.69H188.93Q193.54 57.13 195.49 54.66Q197.44 52.19 197.87 47.2L197.97 46.07H205.15V56H215.61V65.81H205.15V84.41Q205.15 87.62 206.7 89.02Q208.24 90.42 210.6 90.42Q211.84 90.42 213.18 90.05Q214.51 89.69 215.61 89.02V99.73Q213.21 100.46 211.28 100.71Q209.34 100.95 207.76 100.95Z\"/><circle cx=\"180.81\" cy=\"46.43\" r=\"6.08\" fill=\"#f04a12\"/></svg>";
 export const FAVICON = `<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(FAVICON_SVG)}">`;
 
 export const HEAD = `${FAVICON}<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t;if(localStorage.getItem("nav")==="min")document.documentElement.classList.add("nav-min")}catch(e){}
@@ -115,7 +116,9 @@ svg{flex:none}
 .side{position:fixed;top:0;bottom:0;left:0;width:var(--rail);background:var(--canvas);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;z-index:5;transition:width .3s var(--ease)}
 .brand{display:flex;align-items:center;gap:10px;height:60px;padding:0 20px;border-bottom:1px solid var(--line);font-size:19px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;flex:none;color:var(--ink);opacity:1}
 .brand:hover{opacity:1}
-.logo{width:24px;height:24px;display:grid;place-items:center;flex:none;font:22px/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.logo{width:24px;height:24px;display:grid;place-items:center;flex:none}
+.logo svg{border-radius:22%;box-shadow:0 0 0 1px var(--line)} /* lifts the black tile off a dark page */
+.brand .l{display:flex;align-items:center;gap:6px}.brand .l small{font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--mut);padding-top:3px}
 .side .who{display:flex;align-items:center;gap:10px;height:64px;padding:0 18px;border-bottom:1px solid var(--line);white-space:nowrap;flex:none;color:var(--ink);font-size:13px;line-height:18px;min-width:0;opacity:1}
 .side .who .av{width:28px;height:28px;font-size:12px}
 .side .who .l{overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -168,7 +171,7 @@ textarea,input,select{width:100%;font:inherit;font-size:14px;line-height:18px;pa
 textarea:focus,input:focus,select:focus{outline:none;border-color:var(--mut)}
 select{appearance:none;-webkit-appearance:none;background-image:${CHEV};background-repeat:no-repeat;background-position:right 10px center;padding-right:30px;cursor:pointer}
 input[type=checkbox]{width:auto}
-button{font:inherit;font-size:14px;font-weight:600;line-height:18px;margin:8px 8px 0 0;padding:7px 16px;border-radius:8px;border:0;background:var(--pri);color:#fff;cursor:pointer}
+button{font:inherit;font-size:14px;font-weight:600;line-height:18px;margin:8px 8px 0 0;padding:7px 16px;border-radius:8px;border:0;background:var(--pri);color:var(--prifg);cursor:pointer}
 button:hover{background:color-mix(in srgb,var(--pri) 88%,#000)}
 button.ghost{background:var(--btn2);color:var(--ink)}
 button.ghost:hover{filter:brightness(.95);background:var(--btn2)}

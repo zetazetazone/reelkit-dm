@@ -19,7 +19,7 @@ const DELETION = `<h1>Data Deletion</h1>
 
 const TERMS = `<h1>Terms of Service</h1>
 <p>Last updated October 28, 2026.</p>
-<p>FewChat is an internal tool operated by ${BUSINESS} (${SITE}) for the Instagram account @${IG_HANDLE}. It is not offered to other businesses or users, and there is nothing to sign up for.</p>
+<p>Reelkit DM is an internal tool operated by ${BUSINESS} (${SITE}) for the Instagram account @${IG_HANDLE}. It is not offered to other businesses or users, and there is nothing to sign up for.</p>
 <p>If you message or comment on @${IG_HANDLE}, you may receive replies written or drafted with the help of AI and reviewed by a person. Replies are informational and are not professional, financial or legal advice. You can stop at any time by not replying, or ask a person to take over by saying so.</p>
 <p>Your data is handled as described in our <a href="/privacy">Privacy Policy</a>. To have it deleted, see <a href="/data-deletion">Data Deletion</a>.</p>
 <p>Questions: ${CONTACT_EMAIL}</p>`;

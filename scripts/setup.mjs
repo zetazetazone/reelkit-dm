@@ -1,15 +1,15 @@
 #!/usr/bin/env node
-// FewChat's installer. One command takes a fresh copy of this folder to a live FewChat on your own Cloudflare account:
+// Reelkit DM's installer. One command takes a fresh copy of this folder to a live Reelkit DM on your own Cloudflare account:
 //
 //   npm run setup     the guided setup. Safe to run again at any time: it picks up where it stopped.
 //   npm run check     looks at your live install and says, in plain words, what works and what doesn't.
 //   npm run update    after `git pull`: applies new database changes and puts the new version live.
 //
 // What is yours lives in files git never touches, so updating never fights with your settings:
-//   fewchat.config.json            your answers (handle, business, link) and the ids setup collected
+//   reelkit-dm.config.json            your answers (handle, business, link) and the ids setup collected
 //   .env                           your passwords and keys
 //   src/prompt.ts, src/knowledge.ts  the optional AI's script, once you write it
-// wrangler.jsonc and src/brand.ts are built from templates/ and fewchat.config.json every time this runs.
+// wrangler.jsonc and src/brand.ts are built from templates/ and reelkit-dm.config.json every time this runs.
 //
 // It needs nothing but Node: no extra packages, and it runs the same on Mac, Windows and Linux.
 
@@ -22,11 +22,11 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const at = (...p) => join(ROOT, ...p);
-const CONFIG = at("fewchat.config.json");
+const CONFIG = at("reelkit-dm.config.json");
 const ENV_FILE = at(".env");
 const SHEET = at("MY-SETUP.md");
 const LOG = at(".wrangler", "setup.log");
-const TRACK = "_fewchat_migrations"; // which files in migrations/ this database already has
+const TRACK = "_reelkit_dm_migrations"; // which files in migrations/ this database already has
 
 const args = process.argv.slice(2);
 const MODE = args.find((a) => !a.startsWith("-")) ?? "setup";
@@ -36,7 +36,7 @@ const flag = (name) => {
 };
 const TTY = Boolean(process.stdin.isTTY && process.stdout.isTTY) && !flag("no-input");
 // Test hook: build the database in wrangler's local store and skip everything that needs a Cloudflare account.
-const LOCAL = process.env.FEWCHAT_SETUP_LOCAL === "1";
+const LOCAL = process.env.REELKIT_DM_SETUP_LOCAL === "1";
 
 // ---------------------------------------------------------------------------------------------------------- output
 
@@ -129,13 +129,13 @@ const BLANK = {
   link: "",
   community_name: "",
   skool_slugs: [],
-  worker_name: "fewchat",
+  worker_name: "reelkit-dm",
   cloudflare_account_id: "",
   database_id: "",
   instagram_app_id: "",
   url: "",
 };
-// A copy of FewChat from before this installer kept its settings inside wrangler.jsonc and src/brand.ts themselves.
+// A copy of Reelkit DM from before this installer kept its settings inside wrangler.jsonc and src/brand.ts themselves.
 // Read them out once, so an older install carries on without answering anything again.
 function adopt() {
   const c = { ...BLANK };
@@ -165,7 +165,7 @@ function readConfig() {
   try {
     return { ...BLANK, ...JSON.parse(readFileSync(CONFIG, "utf8")) };
   } catch (e) {
-    throw fail([`fewchat.config.json isn't valid JSON (${e.message}).`, "Fix the typo, or delete the file and run `npm run setup` again to answer the questions fresh."]);
+    throw fail([`reelkit-dm.config.json isn't valid JSON (${e.message}).`, "Fix the typo, or delete the file and run `npm run setup` again to answer the questions fresh."]);
   }
 }
 function saveConfig(c) {
@@ -209,30 +209,30 @@ const ts = (s) => JSON.stringify(String(s)); // a safe TypeScript / JSON string 
 // Writes wrangler.jsonc and src/brand.ts from their templates. A value you haven't given yet stays a REPLACE marker,
 // which is what `npm run deploy` looks for before it lets anything go live.
 function build(c) {
-  const name = c.worker_name || "fewchat";
+  const name = c.worker_name || "reelkit-dm";
   let w = readFileSync(at("templates", "wrangler.jsonc"), "utf8");
   w = w
-    .replace('"name": "fewchat"', `"name": ${ts(name)}${c.cloudflare_account_id ? `,\n  "account_id": ${ts(c.cloudflare_account_id)}` : ""}`)
-    .replace('"database_name": "fewchat"', `"database_name": ${ts(name)}`)
-    .replaceAll('"queue": "fewchat-send"', `"queue": ${ts(`${name}-send`)}`);
+    .replace('"name": "reelkit-dm"', `"name": ${ts(name)}${c.cloudflare_account_id ? `,\n  "account_id": ${ts(c.cloudflare_account_id)}` : ""}`)
+    .replace('"database_name": "reelkit-dm"', `"database_name": ${ts(name)}`)
+    .replaceAll('"queue": "reelkit-dm-send"', `"queue": ${ts(`${name}-send`)}`);
   if (c.database_id) w = w.replace("REPLACE_D1_DATABASE_ID", c.database_id);
   if (c.instagram_app_id) w = w.replace("REPLACE_INSTAGRAM_APP_ID", c.instagram_app_id);
   if (c.link) w = w.replace("https://REPLACE_YOUR_LINK", c.link);
-  writeIfChanged(at("wrangler.jsonc"), `// BUILT by \`npm run setup\` from templates/wrangler.jsonc and fewchat.config.json. Edit those, not this file.\n${w}`);
+  writeIfChanged(at("wrangler.jsonc"), `// BUILT by \`npm run setup\` from templates/wrangler.jsonc and reelkit-dm.config.json. Edit those, not this file.\n${w}`);
 
   let b = readFileSync(at("templates", "brand.ts"), "utf8");
   const handle = c.instagram_handle;
   const set = (marker, value) => {
     if (value) b = b.replace(`"${marker}"`, ts(value));
   };
-  set("https://fewchat.REPLACE-SUBDOMAIN.workers.dev", c.url);
+  set("https://reelkit-dm.REPLACE-SUBDOMAIN.workers.dev", c.url);
   set("REPLACE_IG_HANDLE", handle);
   set("REPLACE_BUSINESS_NAME", c.business_name);
   set("REPLACE_WEBSITE", c.website || (handle ? `instagram.com/${handle}` : ""));
   set("REPLACE_CONTACT_EMAIL", c.contact_email);
   set("REPLACE_COMMUNITY_NAME", c.community_name || c.business_name);
   if (handle) b = b.replace('["REPLACE-SKOOL-SLUG"]', JSON.stringify(c.skool_slugs ?? []));
-  writeIfChanged(at("src", "brand.ts"), `// BUILT by \`npm run setup\` from templates/brand.ts and fewchat.config.json. Edit those, not this file.\n${b}`);
+  writeIfChanged(at("src", "brand.ts"), `// BUILT by \`npm run setup\` from templates/brand.ts and reelkit-dm.config.json. Edit those, not this file.\n${b}`);
 
   // The optional AI's script: yours to write, so it is only ever copied in once.
   for (const f of ["prompt.ts", "knowledge.ts"]) if (!existsSync(at("src", f))) copyFileSync(at("templates", f), at("src", f));
@@ -289,7 +289,7 @@ async function signIn(c) {
   let who = wrangler(["whoami"]);
   if (!who.ok || /not authenticated|not logged in/i.test(who.out)) {
     say("  A browser tab opens now. Sign in to Cloudflare (or create a free account) and click " + bold("Allow") + ".");
-    info("Cloudflare is where FewChat runs. Nothing is charged for signing in.");
+    info("Cloudflare is where Reelkit DM runs. Nothing is charged for signing in.");
     wrangler(["login"], { show: true });
     who = wrangler(["whoami"]);
     if (!who.ok || /not authenticated|not logged in/i.test(who.out)) {
@@ -299,13 +299,13 @@ async function signIn(c) {
   ok("Signed in to Cloudflare");
   const list = accounts(who.out);
   if (c.cloudflare_account_id || process.env.CLOUDFLARE_ACCOUNT_ID || list.length <= 1) return;
-  // More than one Cloudflare account on this login: FewChat has to know which one to live in.
+  // More than one Cloudflare account on this login: Reelkit DM has to know which one to live in.
   const wanted = flag("account");
   let pick = list.find((a) => a.id === wanted || a.name === wanted);
   if (!pick && TTY) {
     say("  Your login can use more than one Cloudflare account:");
     list.forEach((a, i) => say(`    ${i + 1}. ${a.name}`));
-    const n = await ask("Which one should FewChat run in? Type its number.", { check: (v) => (list[Number(v) - 1] ? null : `Type a number from 1 to ${list.length}.`) });
+    const n = await ask("Which one should Reelkit DM run in? Type its number.", { check: (v) => (list[Number(v) - 1] ? null : `Type a number from 1 to ${list.length}.`) });
     pick = list[Number(n) - 1];
   }
   if (!pick) {
@@ -447,7 +447,7 @@ async function deploy(c, label) {
     const hints = [];
     if (/verify your email|email.*verif/i.test(r.out)) hints.push("Cloudflare wants your email address verified first: click the link in the email it sent you, then run `npm run setup` again.");
     if (/durable objects|paid plan|10097|plan/i.test(r.out)) hints.push("If this mentions your plan: dash.cloudflare.com → Workers & Pages → Plans → Workers Paid ($5 a month), then run `npm run setup` again.");
-    throw fail([`Putting FewChat live failed (${label}):`, `      ${reason(r.out)}`, ...hints]);
+    throw fail([`Putting Reelkit DM live failed (${label}):`, `      ${reason(r.out)}`, ...hints]);
   }
   const url = r.out.match(/https:\/\/[a-z0-9.-]+\.workers\.dev/i)?.[0] ?? null;
   return url;
@@ -467,10 +467,10 @@ async function get(url, { timeout = 15_000, headers } = {}) {
 async function webhookAnswers(c) {
   const token = readEnv().META_VERIFY_TOKEN;
   if (!c.url || !token) return false;
-  const q = new URLSearchParams({ "hub.mode": "subscribe", "hub.verify_token": token, "hub.challenge": "fewchat-ok" });
+  const q = new URLSearchParams({ "hub.mode": "subscribe", "hub.verify_token": token, "hub.challenge": "reelkit-dm-ok" });
   for (let i = 0; i < 6; i++) {
     const r = await get(`${c.url}/meta?${q}`);
-    if (r.status === 200 && r.text === "fewchat-ok") return true;
+    if (r.status === 200 && r.text === "reelkit-dm-ok") return true;
     await new Promise((res) => setTimeout(res, 5000)); // a brand-new workers.dev address takes a moment to answer
   }
   return false;
@@ -499,7 +499,7 @@ function metaSteps(c) {
   const host = c.url.replace(/^https:\/\//, "");
   return [
     `1. Open https://developers.facebook.com/apps and log in with the Facebook account that manages your Instagram. If it asks you to register as a developer, say yes (free).`,
-    `2. Click **Create app**. Name it anything (for example "FewChat"). When it asks what the app is for, choose **Other**, then the type **Business**.`,
+    `2. Click **Create app**. Name it anything (for example "Reelkit DM"). When it asks what the app is for, choose **Other**, then the type **Business**.`,
     `3. On the app's page, find **Instagram** in the product list and click **Set up**. Pick **API setup with Instagram login**.`,
     `4. That page shows an **Instagram app ID** and an **Instagram app secret** (click Show). Setup asks you for both at the end: keep the tab open.`,
     `5. Under **Configure webhooks** paste these two, click **Verify and save**, then switch on every field in the list below it:\n   - Callback URL: \`${c.url}/meta\`\n   - Verify token: \`${readEnv().META_VERIFY_TOKEN ?? "(in .env: META_VERIFY_TOKEN)"}\`\n   - Fields: ${WEBHOOK_FIELDS.map((f) => `\`${f}\``).join(", ")}`,
@@ -511,7 +511,7 @@ function metaSteps(c) {
 }
 function writeSheet(c) {
   const env = readEnv();
-  const text = `# My FewChat setup
+  const text = `# My Reelkit DM setup
 
 **Keep this file to yourself.** It holds your console password. Git ignores it, so it never leaves this computer.
 It is rewritten every time you run \`npm run setup\`.
@@ -542,8 +542,8 @@ If the button gives an error, log in with the password instead and click **Conne
 ## Useful later
 
 - \`npm run check\`: is everything working? What's wrong, in plain words.
-- \`npm run update\`: get the newest version of FewChat.
-- Your settings: \`fewchat.config.json\`. Your passwords and keys: \`.env\`. Change either, then run \`npm run setup\`.
+- \`npm run update\`: get the newest version of Reelkit DM.
+- Your settings: \`reelkit-dm.config.json\`. Your passwords and keys: \`.env\`. Change either, then run \`npm run setup\`.
 `;
   writeFileSync(SHEET, text);
 }
@@ -562,7 +562,7 @@ async function basics(c) {
     ]);
   }
   if (need.length) {
-    say("  Three quick questions. Your answers are saved in fewchat.config.json and you can change them later.");
+    say("  Three quick questions. Your answers are saved in reelkit-dm.config.json and you can change them later.");
     say();
   }
   if (!c.instagram_handle) c.instagram_handle = await ask("What's your Instagram username?", { check: (v) => (/^@?[a-z0-9._]{1,30}$/i.test(cleanHandle(v)) ? null : "That doesn't look like an Instagram username. Type it without spaces, like yourhandle.") });
@@ -622,7 +622,7 @@ async function connectInstagram(c) {
   }
   const me = await instagram(s.ig_token, "/me?fields=username");
   ok(`Instagram is connected${me?.username ? ` as @${me.username}` : ""}`);
-  if (s.webhook_at) return ok(`Instagram is sending FewChat your messages (last one ${ago(Number(s.webhook_at))})`);
+  if (s.webhook_at) return ok(`Instagram is sending Reelkit DM your messages (last one ${ago(Number(s.webhook_at))})`);
   if (!TTY) return warn("No message has arrived from Instagram yet. Send your account a DM from another account, then run `npm run check`.");
   say("  Now the real test: from " + bold("another") + " Instagram account (a friend's, or a spare), send your account a DM.");
   await enter("Sent it?");
@@ -636,7 +636,7 @@ async function connectInstagram(c) {
 
 async function setup() {
   say();
-  say(bold("📫 FewChat setup"));
+  say(bold("▶ Reelkit DM setup"));
   say(dim("   Sets everything up on your own Cloudflare account. Safe to stop and run again: it continues where it left off."));
 
   step("Getting this folder ready");
@@ -656,14 +656,14 @@ async function setup() {
     return;
   }
 
-  step("Your Cloudflare account", "Cloudflare runs FewChat for you. The free plan is enough to start.");
+  step("Your Cloudflare account", "Cloudflare runs Reelkit DM for you. The free plan is enough to start.");
   await signIn(c);
   if (!c.url && workerExists(c.worker_name) && !flag("replace")) {
     throw fail([
       `Your Cloudflare account already has a Worker called "${c.worker_name}", and this folder didn't create it.`,
       "Going on would replace it. Pick one:",
       `  • A different name for this install:   npm run setup -- --name=${c.worker_name}-2`,
-      "  • It's an old FewChat you want to keep using from this folder:   npm run setup -- --replace",
+      "  • It's an old Reelkit DM you want to keep using from this folder:   npm run setup -- --replace",
     ]);
   }
 
@@ -685,7 +685,7 @@ async function setup() {
   }
   ok(made ? `Created ${made} and saved them in .env` : "Already in .env");
 
-  step("Putting FewChat live");
+  step("Putting Reelkit DM live");
   const first = !c.url;
   const url = await deploy(c, "first deploy");
   if (url && url !== c.url) {
@@ -694,13 +694,13 @@ async function setup() {
     build(c);
   }
   if (!c.url) {
-    if (!TTY) throw fail(["FewChat was deployed, but I couldn't read its address from Cloudflare.", 'Find it on dash.cloudflare.com → Workers & Pages → your Worker (it ends in .workers.dev), put it in fewchat.config.json as "url", then run `npm run setup` again.']);
-    c.url = await ask("FewChat is live, but I couldn't read its address. Paste it from dash.cloudflare.com → Workers & Pages (it ends in .workers.dev).", { check: (v) => (/^https:\/\/[a-z0-9.-]+$/i.test(v) ? null : "Paste the full address, starting with https://") });
+    if (!TTY) throw fail(["Reelkit DM was deployed, but I couldn't read its address from Cloudflare.", 'Find it on dash.cloudflare.com → Workers & Pages → your Worker (it ends in .workers.dev), put it in reelkit-dm.config.json as "url", then run `npm run setup` again.']);
+    c.url = await ask("Reelkit DM is live, but I couldn't read its address. Paste it from dash.cloudflare.com → Workers & Pages (it ends in .workers.dev).", { check: (v) => (/^https:\/\/[a-z0-9.-]+$/i.test(v) ? null : "Paste the full address, starting with https://") });
     saveConfig(c);
     build(c);
   }
   pushSecrets(c);
-  if (first) await deploy(c, "second deploy"); // the first one told us the address; this one puts it into FewChat's own links
+  if (first) await deploy(c, "second deploy"); // the first one told us the address; this one puts it into Reelkit DM's own links
   ok(`Live at ${bold(c.url)}`);
   writeSheet(c);
   if (await webhookAnswers(c)) ok("It answers Instagram's webhook check");
@@ -713,13 +713,13 @@ async function setup() {
   if (left.length) throw fail(["Something is still not filled in:", ...left.map((l) => `  ${l}`)]);
   await deploy(c, "final deploy");
   writeSheet(c);
-  ok("Meta app connected to FewChat");
+  ok("Meta app connected to Reelkit DM");
 
   step("Connect your Instagram account");
   await connectInstagram(c);
 
   say();
-  say(bold(green("🎉 FewChat is set up.")));
+  say(bold(green("🎉 Reelkit DM is set up.")));
   say(`   Console:   ${c.url}/admin/dashboard`);
   say(`   Next:      make your first automation → README.md, "Your first automation"`);
   say(`   Any time:  npm run check   ${dim("(is everything working?)")}`);
@@ -730,7 +730,7 @@ async function setup() {
 
 async function check() {
   say();
-  say(bold("📫 FewChat check"));
+  say(bold("▶ Reelkit DM check"));
   const c = readConfig();
   build(c);
   let problems = 0;
@@ -751,7 +751,7 @@ async function check() {
   }
   ok("Signed in to Cloudflare");
   if (!c.url || !c.database_id) {
-    no("FewChat hasn't been put live yet", "Run `npm run setup`.");
+    no("Reelkit DM hasn't been put live yet", "Run `npm run setup`.");
     return done(problems);
   }
 
@@ -817,10 +817,10 @@ function done(problems) {
 
 async function update() {
   say();
-  say(bold("📫 FewChat update"));
+  say(bold("▶ Reelkit DM update"));
   const c = readConfig();
   build(c);
-  if (!c.url || !c.database_id || placeholders().length) throw fail("FewChat isn't set up yet in this folder. Run `npm run setup`.");
+  if (!c.url || !c.database_id || placeholders().length) throw fail("Reelkit DM isn't set up yet in this folder. Run `npm run setup`.");
   step("Database");
   migrate(c);
   step("Putting the new version live");
@@ -834,7 +834,7 @@ async function update() {
 
 const major = Number(process.versions.node.split(".")[0]);
 if (major < 22) {
-  console.error(`FewChat needs Node 22 or newer (you have ${process.versions.node}). Install the current version from https://nodejs.org, then run this again.`);
+  console.error(`Reelkit DM needs Node 22 or newer (you have ${process.versions.node}). Install the current version from https://nodejs.org, then run this again.`);
   process.exit(1);
 }
 
@@ -845,7 +845,7 @@ try {
     build(readConfig());
   } else {
     if (!existsSync(WRANGLER)) {
-      say("Installing FewChat's tools (about a minute, once)…");
+      say("Installing Reelkit DM's tools (about a minute, once)…");
       // `npm ci` installs exactly what package-lock.json lists and never rewrites it, so the folder stays clean for updates.
       const r = spawnSync(existsSync(at("package-lock.json")) ? "npm ci --no-audit --no-fund" : "npm install --no-audit --no-fund", { cwd: ROOT, stdio: "inherit", shell: true });
       if (r.status !== 0) throw fail("Installing the tools failed (see above). Check your internet connection and run `npm run setup` again.");

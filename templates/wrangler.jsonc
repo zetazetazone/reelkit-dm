@@ -1,19 +1,19 @@
 {
-  "name": "fewchat",
+  "name": "reelkit-dm",
   "main": "src/index.ts",
   "compatibility_date": "2026-10-01",
   "compatibility_flags": ["nodejs_compat"],
   "d1_databases": [
     // Your database: `npm run setup` creates it and fills in the id.
-    { "binding": "DB", "database_name": "fewchat", "database_id": "REPLACE_D1_DATABASE_ID" }
+    { "binding": "DB", "database_name": "reelkit-dm", "database_id": "REPLACE_D1_DATABASE_ID" }
   ],
   // Workers AI: Deepgram/Whisper transcribe voice notes (src/media.ts).
   "ai": { "binding": "AI" },
   // Autopilot sends run here: typing pauses outlast the ~30s a webhook's waitUntil gets, a queue job has minutes.
   // `npm run setup` creates the queue.
   "queues": {
-    "producers": [{ "binding": "SEND_QUEUE", "queue": "fewchat-send" }],
-    "consumers": [{ "queue": "fewchat-send", "max_batch_size": 10, "max_batch_timeout": 1 }]
+    "producers": [{ "binding": "SEND_QUEUE", "queue": "reelkit-dm-send" }],
+    "consumers": [{ "queue": "reelkit-dm-send", "max_batch_size": 10, "max_batch_timeout": 1 }]
   },
   // Real-time Inbox: one Durable Object holds the open tabs' WebSockets and gets pinged on every change (src/live.ts).
   "durable_objects": { "bindings": [{ "name": "LIVE", "class_name": "LiveHub" }] },

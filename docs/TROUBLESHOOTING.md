@@ -6,7 +6,7 @@
 npm run check
 ```
 
-It looks at your live FewChat and lists what works and what doesn't, with the fix next to each problem. Most of this page is the longer version of what it tells you.
+It looks at your live Reelkit DM and lists what works and what doesn't, with the fix next to each problem. Most of this page is the longer version of what it tells you.
 
 Running `npm run setup` again is always safe. It never deletes anything and continues from wherever it stopped.
 
@@ -15,11 +15,11 @@ Running `npm run setup` again is always safe. It never deletes anything and cont
 | What you see | What to do |
 | --- | --- |
 | `npm: command not found` or `node: command not found` | Node.js isn't installed. Get it from nodejs.org (the "LTS" button), close and reopen your terminal, try again. |
-| "FewChat needs Node 22 or newer" | Install the current version from nodejs.org over the old one. |
+| "Reelkit DM needs Node 22 or newer" | Install the current version from nodejs.org over the old one. |
 | The browser tab for Cloudflare never opened | Run `npm run setup` again. If it still doesn't open, copy the link the terminal prints into your browser. |
 | "Cloudflare wants your email address verified" | Click the link in the email Cloudflare sent when you signed up, then run setup again. |
 | "doesn't have a workers.dev address yet" | Every Cloudflare account picks one name, once. Open dash.cloudflare.com → Workers & Pages, choose a subdomain, then run setup again. |
-| "already has a Worker called fewchat" | Something with that name is already on your Cloudflare account. Setup stops instead of replacing it and prints the two ways forward. |
+| "already has a Worker called reelkit-dm" | Something with that name is already on your Cloudflare account. Setup stops instead of replacing it and prints the two ways forward. |
 | Something about your plan, or queues | Open dash.cloudflare.com → Workers & Pages → Plans and switch to Workers Paid ($5 a month), then run setup again. |
 | Anything else | The full details are in `.wrangler/setup.log`. It can contain your Cloudflare account id and email, so read it before sharing it. |
 
@@ -42,7 +42,7 @@ These are the steps in `MY-SETUP.md`. The step number is where to look.
 
 1. **Is the Meta app Live?** Step 9. In Development mode, Instagram only delivers messages from accounts that have a role on your app.
 2. **Was the webhook saved, with the fields switched on?** Step 5. The fields are separate switches under the callback URL.
-3. **Is Instagram connected?** Logging in with Instagram the first time is what tells Instagram to send this account's messages to your FewChat. If in doubt, open `<your address>/auth/start` and approve again. It's harmless.
+3. **Is Instagram connected?** Logging in with Instagram the first time is what tells Instagram to send this account's messages to your Reelkit DM. If in doubt, open `<your address>/auth/start` and approve again. It's harmless.
 4. **Test from a different account.** A message you send to yourself doesn't count.
 
 ## An automation isn't firing
@@ -57,18 +57,18 @@ These are the steps in `MY-SETUP.md`. The step number is where to look.
 ## A DM wasn't delivered
 
 - **"The requested user cannot be found"**: that account was deleted or blocked you. Nothing to fix.
-- **Sent too late**: more than 24 hours since their last message. Instagram's rule, and FewChat doesn't try.
+- **Sent too late**: more than 24 hours since their last message. Instagram's rule, and Reelkit DM doesn't try.
 - **"not the thread owner"**: another DM tool on the same Instagram account owns that conversation. Don't run the same keyword in two tools.
 - **Buttons don't show**: buttons and quick replies only appear in the Instagram phone app, not on desktop.
-- **Lots waiting to send**: Instagram allows about 750 comment DMs an hour. FewChat queues the rest and sends them as the hour rolls on.
-- **"The thread owner has archived or deleted this conversation, or the thread does not exist"** on a post that's blowing up: Instagram limits how many new conversations an account can start in an hour, and on a viral post you hit it (roughly 300 an hour). Only people who have never messaged you are refused. FewChat retries them by itself once Instagram eases off, and replies under their comment telling them to DM you the keyword, which gets them the same automation straight away. Pause any broadcast while it's happening, and don't force retries. The full playbook is in `CLAUDE.md` under "When a post goes viral".
+- **Lots waiting to send**: Instagram allows about 750 comment DMs an hour. Reelkit DM queues the rest and sends them as the hour rolls on.
+- **"The thread owner has archived or deleted this conversation, or the thread does not exist"** on a post that's blowing up: Instagram limits how many new conversations an account can start in an hour, and on a viral post you hit it (roughly 300 an hour). Only people who have never messaged you are refused. Reelkit DM retries them by itself once Instagram eases off, and replies under their comment telling them to DM you the keyword, which gets them the same automation straight away. Pause any broadcast while it's happening, and don't force retries. The full playbook is in `CLAUDE.md` under "When a post goes viral".
 
 ## The console
 
 - **Forgot the password?** It's in `MY-SETUP.md`, and in `.env` as `ADMIN_PASSWORD`. To change it: edit that line in `.env`, then run `npm run setup`.
 - **No "Log in with Instagram" button?** Phones only get the password form, because the Instagram app takes over its approval screen. Use the password, or a computer.
 - **A "busy" page that reloads itself**: something failed for a moment. If it stays, see "Everything stopped" below.
-- **"Log in with Instagram" refuses you**: it only lets in the Instagram account this FewChat was set up for. Wrong username in setup? Fix `instagram_handle` in `fewchat.config.json` and run `npm run setup`.
+- **"Log in with Instagram" refuses you**: it only lets in the Instagram account this Reelkit DM was set up for. Wrong username in setup? Fix `instagram_handle` in `reelkit-dm.config.json` and run `npm run setup`.
 
 ## Everything stopped at once
 
@@ -78,7 +78,7 @@ On Cloudflare's free plan the database can only be read so much per day. A busy 
 
 | What you see | What to do |
 | --- | --- |
-| "Not possible to fast-forward" or "Your local changes would be overwritten" | You changed FewChat's code, and the update changes the same files. Nothing was changed and your live FewChat still runs. Commit your changes (`git add -A && git commit -m "My changes"`), run `git pull --no-rebase`, then `npm run update` again. Details in README.md under "Getting updates". |
+| "Not possible to fast-forward" or "Your local changes would be overwritten" | You changed Reelkit DM's code, and the update changes the same files. Nothing was changed and your live Reelkit DM still runs. Commit your changes (`git add -A && git commit -m "My changes"`), run `git pull --no-rebase`, then `npm run update` again. Details in README.md under "Getting updates". |
 | "Already up to date", but you know there's a newer version | Your folder is a copy of a GitHub fork. Click **Sync fork** on your fork's GitHub page, then run `npm run update`. |
 | "CONFLICT" after `git pull --no-rebase` | You and the update changed the same lines. Git marks each spot in the file between `<<<<<<<` and `>>>>>>>`. Keep what you want, delete the markers, then `git add -A && git commit`. Or ask your AI agent to finish the merge and keep your changes. |
 
@@ -88,28 +88,28 @@ On Cloudflare's free plan the database can only be read so much per day. A busy 
 npx wrangler tail
 ```
 
-Shows what your FewChat is doing right now, as it happens. Send yourself a test DM and watch it arrive. Press Ctrl+C to stop.
+Shows what your Reelkit DM is doing right now, as it happens. Send yourself a test DM and watch it arrive. Press Ctrl+C to stop.
 
-## Starting over, or removing FewChat
+## Starting over, or removing Reelkit DM
 
-To redo your answers: delete `fewchat.config.json` and run `npm run setup`.
+To redo your answers: delete `reelkit-dm.config.json` and run `npm run setup`.
 
-To remove FewChat from Cloudflare completely (this deletes your conversations and automations for good), run these in order. Replace `fewchat` if you chose another name:
+To remove Reelkit DM from Cloudflare completely (this deletes your conversations and automations for good), run these in order. Replace `reelkit-dm` if you chose another name:
 
 ```bash
-npx wrangler queues consumer remove fewchat-send fewchat
+npx wrangler queues consumer remove reelkit-dm-send reelkit-dm
 ```
 
 ```bash
-npx wrangler delete --name fewchat
+npx wrangler delete --name reelkit-dm
 ```
 
 ```bash
-npx wrangler queues delete fewchat-send
+npx wrangler queues delete reelkit-dm-send
 ```
 
 ```bash
-npx wrangler d1 delete fewchat
+npx wrangler d1 delete reelkit-dm
 ```
 
 Then delete your app on developers.facebook.com, and remove it in Instagram under Settings → Website permissions → Apps and websites.

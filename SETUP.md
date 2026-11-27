@@ -1,4 +1,4 @@
-# SETUP.md: from this folder to a live FewChat
+# SETUP.md: from this folder to a live Reelkit DM
 
 **If you're a person:** you don't need this page. Run `npm run setup` and follow it. The README has the short version.
 
@@ -6,9 +6,9 @@
 
 ## Rules
 
-- **`npm run setup` does the work.** Don't run wrangler commands by hand, don't edit `wrangler.jsonc` or `src/brand.ts` (they are built from `templates/` and `fewchat.config.json`), and don't re-implement its steps. If it stops, it says why and what to do; fix that and run it again. It always continues where it left off.
+- **`npm run setup` does the work.** Don't run wrangler commands by hand, don't edit `wrangler.jsonc` or `src/brand.ts` (they are built from `templates/` and `reelkit-dm.config.json`), and don't re-implement its steps. If it stops, it says why and what to do; fix that and run it again. It always continues where it left off.
 - **Secrets never go in chat.** The user pastes them into `.env` themselves. Never `cat .env`, never read `MY-SETUP.md` aloud (it holds their console password): tell the user to open it.
-- **Never use `--replace`** unless the user says the existing Worker is an old FewChat of theirs.
+- **Never use `--replace`** unless the user says the existing Worker is an old Reelkit DM of theirs.
 - You can't answer the script's questions as it runs, so pass the answers as flags (below). Run by an agent, it never asks: it pauses, prints what it needs, and exits.
 
 ## 0. Before you start
@@ -38,18 +38,18 @@ npm run setup -- --handle=<username> --business="<name>" --email=<email>
 
 Add `--website=<site>` and `--link=<https link>` if they gave them.
 
-A browser tab opens for Cloudflare: tell them to sign in (or create a free account) and click **Allow**. Then setup creates the database and queue, builds the tables, makes their passwords, puts FewChat live, and writes `MY-SETUP.md`. It pauses at "Waiting on the Meta app".
+A browser tab opens for Cloudflare: tell them to sign in (or create a free account) and click **Allow**. Then setup creates the database and queue, builds the tables, makes their passwords, puts Reelkit DM live, and writes `MY-SETUP.md`. It pauses at "Waiting on the Meta app".
 
 If it pauses earlier:
 
 - **More than one Cloudflare account**: it lists them. Ask which, run again with `--account=<id>`.
 - **No workers.dev address yet** (brand-new Cloudflare accounts): they pick a subdomain once at dash.cloudflare.com → Workers & Pages. Then run setup again.
-- **A Worker with this name already exists**: ask whether it's an old FewChat of theirs. If not, run again with `--name=fewchat-2`.
+- **A Worker with this name already exists**: ask whether it's an old Reelkit DM of theirs. If not, run again with `--name=reelkit-dm-2`.
 - **Anything about their plan**: Workers Paid, $5 a month, at dash.cloudflare.com → Workers & Pages → Plans.
 
 ## 3. The Meta app (the user clicks, you guide)
 
-Tell the user to open `MY-SETUP.md` in this folder: it has the 9 steps with their own addresses already filled in, to copy and paste. Walk them through one step at a time and wait for "done" after each. Their address is the `url` in `fewchat.config.json`, if you need to refer to it.
+Tell the user to open `MY-SETUP.md` in this folder: it has the 9 steps with their own addresses already filled in, to copy and paste. Walk them through one step at a time and wait for "done" after each. Their address is the `url` in `reelkit-dm.config.json`, if you need to refer to it.
 
 The steps, so you can answer questions (in every address, `<url>` is theirs):
 

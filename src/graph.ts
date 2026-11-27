@@ -63,7 +63,7 @@ export interface TriggerCfg {
 }
 // The When... card can hold more than one trigger: `trigger` is the main one (stored in the triggers row's own
 // columns, and the comment trigger whenever there is one), `more` the others: DM keywords, story replies, mentions.
-// Each extra has an id that runs started by it carry (flow_starts.via; the main one is "main"). `auto` = FewChat
+// Each extra has an id that runs started by it carry (flow_starts.via; the main one is "main"). `auto` = Reelkit DM
 // added it itself (a DM keyword while Instagram was refusing the comment DMs, src/comments.ts).
 export interface ExtraTrigger extends TriggerCfg {
   id: string;

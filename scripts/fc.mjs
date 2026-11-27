@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// fc: run FewChat's automations from the terminal. Writes go through the console's own endpoints (same validation as
+// fc: run Reelkit DM's automations from the terminal. Writes go through the console's own endpoints (same validation as
 // the editor), signed in with ADMIN_PASSWORD from .env; lists read D1 through wrangler. The Worker's address is ORIGIN
-// in src/brand.ts (FEWCHAT_URL in .env overrides it).
+// in src/brand.ts (REELKIT_DM_URL in .env overrides it).
 //
 //   node scripts/fc.mjs list                      every automation (add --all to include Trash)
 //   node scripts/fc.mjs show <id> [--json]        trigger, messages, key metrics (--json: the whole graph)
@@ -27,17 +27,17 @@ import { readFileSync } from "node:fs";
 const root = new URL("..", import.meta.url).pathname;
 const readFileOr = (f) => { try { return readFileSync(root + f, "utf8"); } catch { return ""; } };
 const env = { ...Object.fromEntries(readFileOr(".env").split("\n").map((l) => l.match(/^([A-Z_]+)=(.*)$/)).filter(Boolean).map((m) => [m[1], m[2].replace(/^["']|["']$/g, "")])), ...process.env };
-const BASE = (env.FEWCHAT_URL ?? readFileOr("src/brand.ts").match(/ORIGIN\s*=\s*"([^"]+)"/)?.[1] ?? "").replace(/\/$/, "");
+const BASE = (env.REELKIT_DM_URL ?? readFileOr("src/brand.ts").match(/ORIGIN\s*=\s*"([^"]+)"/)?.[1] ?? "").replace(/\/$/, "");
 const DB = readFileOr("wrangler.jsonc").match(/"database_name"\s*:\s*"([^"]+)"/)?.[1];
 const die = (msg) => (console.error(msg), process.exit(1));
-if (!/^https:\/\/[^<]+$/.test(BASE) || BASE.includes("REPLACE") || !env.ADMIN_PASSWORD || !DB) die("Finish setup first: needs ORIGIN in src/brand.ts (or FEWCHAT_URL in .env), ADMIN_PASSWORD in .env and the D1 database in wrangler.jsonc");
+if (!/^https:\/\/[^<]+$/.test(BASE) || BASE.includes("REPLACE") || !env.ADMIN_PASSWORD || !DB) die("Finish setup first: needs ORIGIN in src/brand.ts (or REELKIT_DM_URL in .env), ADMIN_PASSWORD in .env and the D1 database in wrangler.jsonc");
 
 const [cmd, ...rest] = process.argv.slice(2);
 const flags = {}, args = [];
 for (let i = 0; i < rest.length; i++) rest[i].startsWith("--") ? (flags[rest[i].slice(2)] = rest[i + 1] && !rest[i + 1].startsWith("--") ? rest[++i] : true) : args.push(rest[i]);
 
 const sql = (q) => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", DB, "--remote", "--json", "--command", q], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }))[0].results;
-const auth = { Authorization: "Basic " + Buffer.from("cli:" + env.ADMIN_PASSWORD).toString("base64"), "User-Agent": "curl/8 fewchat-cli" };
+const auth = { Authorization: "Basic " + Buffer.from("cli:" + env.ADMIN_PASSWORD).toString("base64"), "User-Agent": "curl/8 reelkit-dm-cli" };
 async function call(path, body) {
   const r = await fetch(BASE + path, { method: "POST", redirect: "manual", headers: { ...auth, "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body ?? {}) });
   const text = await r.text();

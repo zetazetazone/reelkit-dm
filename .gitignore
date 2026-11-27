@@ -3,10 +3,10 @@
 .env.*
 !.env.example
 .dev.vars
-/fewchat.config.json
+/reelkit-dm.config.json
 /MY-SETUP.md
 
-# Built by `npm run setup` from templates/ and fewchat.config.json.
+# Built by `npm run setup` from templates/ and reelkit-dm.config.json.
 /wrangler.jsonc
 /src/brand.ts
 

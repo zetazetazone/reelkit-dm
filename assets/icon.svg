@@ -1,11 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#3B82F6"/>
-      <stop offset="1" stop-color="#1E3A8A"/>
-    </linearGradient>
-  </defs>
-  <rect width="1024" height="1024" fill="url(#bg)"/>
-  <path d="M232 300 Q232 232 300 232 H724 Q792 232 792 300 V620 Q792 688 724 688 H460 L320 800 V688 H300 Q232 688 232 620 Z" fill="#FFFFFF"/>
-  <path d="M552 300 L412 500 H512 L472 640 L632 420 H528 Z" fill="#2563EB"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="1024" height="1024" role="img" aria-labelledby="rk-app-icon-t">
+  <title id="rk-app-icon-t">Reelkit</title>
+  <!-- Reelkit logo v2, brand v1.4 (2026-11-07). Built by docs/research/logo-refine/final.py; edit that, not this file. App icon source: square tile, the platform masks the corners. Export at 1024 / 512 / 180. -->
+  <rect width="64" height="64" rx="0" fill="#000000"/>
+  <path fill="#ffffff" d="M13 24.5 H22.25 L19.5 32 H13 A2 2 0 0 1 11 30 V26.5 A2 2 0 0 1 13 24.5 Z M28 24.5 H33.75 L31 32 H25.25 Z M39.5 24.5 H45.25 L42.5 32 H36.75 Z M51 24.5 H51 A2 2 0 0 1 53 26.5 V30 A2 2 0 0 1 51 32 H48.25 Z"/>
+  <path class="rk-upper" fill="#ffffff" transform="rotate(-12 11 23)" d="M13 15.5 H22.25 L19.5 23 H13 A2 2 0 0 1 11 21 V17.5 A2 2 0 0 1 13 15.5 Z M28 15.5 H33.75 L31 23 H25.25 Z M39.5 15.5 H45.25 L42.5 23 H36.75 Z M51 15.5 H51 A2 2 0 0 1 53 17.5 V21 A2 2 0 0 1 51 23 H48.25 Z"/>
+  <path fill="#ffffff" fill-rule="evenodd" d="M20.91 34 H43.09 A22 22 0 0 1 53.63 57 H10.37 A22 22 0 0 1 20.91 34 Z M20.5 45 A4 4 0 1 0 28.5 45 A4 4 0 1 0 20.5 45 Z M35.5 45 A4 4 0 1 0 43.5 45 A4 4 0 1 0 35.5 45 Z"/>
 </svg>

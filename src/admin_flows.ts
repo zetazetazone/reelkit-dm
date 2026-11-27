@@ -30,7 +30,7 @@ const CSS = `<style>
 .au-h{display:flex;justify-content:space-between;min-height:42px;align-items:center;gap:12px;margin:0 0 24px}
 .au-h h2{font-size:24px;line-height:36px;font-weight:700;letter-spacing:-.01em}
 .au-h h2 a{color:var(--mut)}
-.mc-btn{display:inline-flex;align-items:center;gap:8px;height:36px;white-space:nowrap;background:var(--pri);color:#fff;border-radius:6px;padding:0 12px;font-weight:500;font-size:14px;border:0;margin:0;opacity:1;cursor:pointer}
+.mc-btn{display:inline-flex;align-items:center;gap:8px;height:36px;white-space:nowrap;background:var(--pri);color:var(--prifg);border-radius:6px;padding:0 12px;font-weight:500;font-size:14px;border:0;margin:0;opacity:1;cursor:pointer}
 .mc-btn:hover{background:color-mix(in srgb,var(--pri) 88%,#000);opacity:1}
 .au-f,.au-fds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 24px}
 .au-f>*{margin:0}

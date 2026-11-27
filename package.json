@@ -1,5 +1,5 @@
 {
-  "name": "fewchat",
+  "name": "reelkit-dm",
   "private": true,
   "type": "module",
   "scripts": {
@@ -32,6 +32,6 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/jasonc00person/fewchat.git"
+    "url": "https://github.com/zetazetazone/reelkit-dm.git"
   }
 }
