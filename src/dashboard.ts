@@ -4,6 +4,7 @@
 // The reviewer login sees only test threads (leads.test = 1) and never Settings. Styles: theme.ts.
 
 import { esc, page, type Role } from "./admin";
+import { unlockPage, unlockPost } from "./unlock_page";
 import { helpPage, profilePage } from "./console_pages";
 import { contactsPage } from "./contacts";
 import { homePage } from "./home";
@@ -779,6 +780,8 @@ export async function consoleRoute(env: Env, req: Request, pathname: string, who
   if (pathname === "/admin/contacts" && req.method === "GET") return contactsPage(env, who, url.searchParams);
   if (pathname === "/admin/profile" && req.method === "GET") return profilePage(env, who);
   if (pathname === "/admin/help" && req.method === "GET") return helpPage(env, who);
+  if (pathname === "/admin/unlock" && req.method === "GET") return unlockPage(env, who, url.searchParams.has("saved") ? "saved" : url.searchParams.has("bad") ? "bad" : "");
+  if (pathname === "/admin/unlock" && req.method === "POST") return who === "admin" ? unlockPost(env, req) : forbidden;
   if (pathname === "/admin/inbox" && req.method === "GET") return inboxPage(env, who, url.searchParams, now);
   if (pathname === "/admin/live" && req.method === "GET") return Response.json({ v: await liveStamp(env, url.searchParams.get("lead"), now) });
   // The master AI switch in the sidebar: one tap flips autopilot for every thread.

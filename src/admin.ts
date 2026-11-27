@@ -2,6 +2,8 @@
 // pausing/resuming a lead. There is no approval queue: the AI is on (autopilot) or off.
 
 import { automationsBody } from "./admin_flows";
+import { plan } from "./license";
+import { PLAN_CSS, planBanner } from "./unlock_page";
 import * as db from "./db";
 import { fetchAccount, recentMedia, type Media } from "./meta";
 import { LANGUAGE, tl } from "./i18n";
@@ -98,6 +100,7 @@ export interface PageOpts {
 // bar (CSS). Styles live in theme.ts.
 export async function page(active: Section, body: string, who: Role, env: Env, opts: PageOpts = {}): Promise<Response> {
   const acct = await me(env);
+  const ban = planBanner(await plan(env.DB), opts.title === tl("Unlock Reelkit DM"));
   const nav = NAV.filter(([n]) => who === "admin" || n !== "Settings")
     .map(([n, label, href, ic]) => `<a class="nv${n === active ? " on" : ""}" href="${href}" title="${label}"${n === active ? ' aria-current="page"' : ""}>${icon(ic, 24, 1.7)}<span class="l">${label}</span></a>`)
     .join("");
@@ -116,6 +119,7 @@ ${who2}
 <button type="button" class="nv" onclick="flipTheme()" title="${tl("Switch between light and dark")}" aria-label="${tl("Switch between light and dark")}"><span class="th-d">${icon("moon", 24, 1.7)}<span class="l">${tl("Dark mode")}</span></span><span class="th-l">${icon("sun", 24, 1.7)}<span class="l">${tl("Light mode")}</span></span></button></div></aside>
 <main class="m-${key}"><header class="tb"><h1>${esc(title)}</h1><div class="tb-r">${opts.actions ?? ""}<a class="me" href="/admin/profile" aria-label="${tl("My Profile")}">${meAvatar(acct)}</a></div></header>
 <div class="wrap">
+${ban ? `<style>${PLAN_CSS}</style>${ban}` : ""}
 ${body}
 </div></main></body></html>`;
   return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });

@@ -7,6 +7,7 @@
 // something the flow didn't answer.
 
 import { markOutgoing } from "./autonomy";
+import { assertCanSend } from "./license";
 import { matches, type Trigger } from "./comments";
 import * as db from "./db";
 import { DB_BLIP, logError } from "./health";
@@ -208,6 +209,8 @@ export async function sendFlowMessage(
   qrs: QuickReply[],
   now: number,
 ): Promise<Sent> {
+  // The free tier: past FREE_DMS automated DMs, nothing goes out until the install is unlocked (src/license.ts).
+  await assertCanSend(env.DB, triggerId);
   const row = await env.DB.prepare(`INSERT INTO flow_sends (trigger_id, node_id, part, subscriber_id, created_at) VALUES (?1, ?2, ?3, ?4, ?5) RETURNING id`)
     .bind(triggerId, nodeId, part, leadId, now)
     .first<{ id: number }>();
