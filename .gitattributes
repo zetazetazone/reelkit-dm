@@ -1,0 +1,2 @@
+# Shell scripts must keep LF endings, or bash on Windows fails ("set: pipefail: invalid option name").
+*.sh text eol=lf
