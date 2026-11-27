@@ -16,6 +16,17 @@ import { fetchAccount, recentMedia, recentStories, type Media, type Story } from
 import type { Env } from "./setter";
 import { icon } from "./theme";
 
+import { ES_EDITOR } from "./i18n/es";
+import { LANGUAGE } from "./i18n";
+
+// The editor runs in the browser, so it gets its own tl(): the Spanish for its texts (src/i18n/es_editor.ts) when the
+// console is in Spanish, an empty table in English.
+const EDITOR_I18N =
+  "var TL_ES = " + JSON.stringify(LANGUAGE === "es" ? ES_EDITOR : {}).replace(/</g, "\\u003c") + ";\n" +
+  String.raw`function tl(en, vars) { var s = Object.prototype.hasOwnProperty.call(TL_ES, en) ? TL_ES[en] : en;
+  return vars ? s.replace(/\{(\w+)\}/g, function (m, k) { return k in vars ? String(vars[k]) : m; }) : s; }
+`;
+
 const CSS = `<style>
 /* The Automation page: a 196px sub-nav on the left, then a 1070px column: heading + New
    Automation, a 4-column row of search and filters, folders on the same 4 columns, Trash on the right, then a card per
@@ -688,7 +699,7 @@ ${ro ? "" : `<button>Save to Instagram</button>`}
 const getT = (env: Env, id: number) => env.DB.prepare(`SELECT * FROM triggers WHERE id = ?1`).bind(id).first<Trigger>();
 
 export async function flowsPage(env: Env, req: Request, path: string, who: Role): Promise<Response> {
-  if (path === "/admin/flows/editor.js") return new Response(EDITOR_JS, { headers: { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-cache" } });
+  if (path === "/admin/flows/editor.js") return new Response(EDITOR_I18N + EDITOR_JS, { headers: { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-cache" } });
   if (path === "/admin/flows/icebreakers" || path === "/admin/flows/menu") return profilePage(env, who, path.endsWith("menu") ? "menu" : "icebreakers");
   const list = path.match(/^\/admin\/flows\/(\d+)\/contacts$/);
   if (list) return reachedContacts(env, Number(list[1]), who, asSet(new URL(req.url).searchParams.get("set")), viaOk(new URL(req.url).searchParams.get("via")));

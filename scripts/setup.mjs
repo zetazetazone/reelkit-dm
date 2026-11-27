@@ -122,6 +122,7 @@ function openInBrowser(url) {
 // ------------------------------------------------------------------------------------- your settings, kept in JSON
 
 const BLANK = {
+  language: "",
   instagram_handle: "",
   business_name: "",
   contact_email: "",
@@ -231,6 +232,7 @@ function build(c) {
   set("REPLACE_WEBSITE", c.website || (handle ? `instagram.com/${handle}` : ""));
   set("REPLACE_CONTACT_EMAIL", c.contact_email);
   set("REPLACE_COMMUNITY_NAME", c.community_name || c.business_name);
+  if (c.language === "es" || c.language === "en") b = b.replace('export const LANG: "es" | "en" = "en";', `export const LANG: "es" | "en" = ${ts(c.language)};`);
   if (handle) b = b.replace('["REPLACE-SKOOL-SLUG"]', JSON.stringify(c.skool_slugs ?? []));
   writeIfChanged(at("src", "brand.ts"), `// BUILT by \`npm run setup\` from templates/brand.ts and reelkit-dm.config.json. Edit those, not this file.\n${b}`);
 
@@ -551,20 +553,23 @@ If the button gives an error, log in with the password instead and click **Conne
 // ----------------------------------------------------------------------------------------------------------- setup
 
 async function basics(c) {
-  const given = { instagram_handle: flag("handle"), business_name: flag("business"), contact_email: flag("email"), website: flag("website"), link: flag("link"), worker_name: flag("name"), instagram_app_id: flag("app-id") };
+  const given = { instagram_handle: flag("handle"), business_name: flag("business"), contact_email: flag("email"), website: flag("website"), link: flag("link"), worker_name: flag("name"), instagram_app_id: flag("app-id"), language: flag("language") };
   for (const [k, v] of Object.entries(given)) if (v && v !== "true") c[k] = v;
   const need = ["instagram_handle", "business_name", "contact_email"].filter((k) => !c[k]);
   if (need.length && !TTY) {
     throw waitFor([
       "I need three answers before I can start. Pass them like this (quotes around anything with a space):",
       '  npm run setup -- --handle=yourhandle --business="Your Name or Company" --email=you@example.com',
-      "Optional: --website=example.com   --link=https://the-link-your-dms-send",
+      "Optional: --website=example.com   --link=https://the-link-your-dms-send   --language=es (or en: the console's language)",
     ]);
   }
   if (need.length) {
     say("  Three quick questions. Your answers are saved in reelkit-dm.config.json and you can change them later.");
     say();
   }
+  if (!c.language && TTY && need.length) c.language = await ask("Console language: es (español) or en (English)?", { fallback: "es", check: (v) => (/^(es|en)$/i.test(v.trim()) ? null : "Type es or en.") });
+  // A new install defaults to Spanish; an install from before this setting keeps English.
+  c.language = c.language ? (/^en$/i.test(String(c.language).trim()) ? "en" : "es") : need.length ? "es" : "en";
   if (!c.instagram_handle) c.instagram_handle = await ask("What's your Instagram username?", { check: (v) => (/^@?[a-z0-9._]{1,30}$/i.test(cleanHandle(v)) ? null : "That doesn't look like an Instagram username. Type it without spaces, like yourhandle.") });
   c.instagram_handle = cleanHandle(c.instagram_handle);
   if (!c.business_name) c.business_name = await ask("Your name or your business's name? " + dim("(shown on your privacy page, which Meta requires)"), { check: (v) => (v ? null : "Type a name.") });

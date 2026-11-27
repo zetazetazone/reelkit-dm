@@ -6,6 +6,7 @@ export const IG_HANDLE = "yourhandle";
 export const BUSINESS = "Example LLC";
 export const SITE = "example.com";
 export const CONTACT_EMAIL = "you@example.com";
+export const LANG: "es" | "en" = "en";
 export const COMMUNITY = "Your Community";
 export const SKOOL_GROUPS = ["your-community"];
 
