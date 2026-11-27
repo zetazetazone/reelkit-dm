@@ -4,6 +4,8 @@
 // bar heights are true proportions, with a small floor so a handful of joins stays visible. Server-rendered inline SVG,
 // no JS: labels sit over the chart at each bar, each column focusable so a tap shows its numbers.
 
+import { LOCALE, tl } from "./i18n";
+
 export type Step = { stage: string; reached: number; through: number };
 
 // Chart geometry in SVG units. The SVG stretches to the card width (preserveAspectRatio none), so only heights are pixels.
@@ -55,7 +57,7 @@ export function layout(t: number[]): Layout {
   return { bars, flows };
 }
 
-const fmt = (n: number) => n.toLocaleString("en-US");
+const fmt = (n: number) => n.toLocaleString(LOCALE);
 
 export function flowChart(steps: Step[], names: Record<string, string>, colors: Record<string, string> = {}): string {
   const t = thickness(steps);
@@ -63,7 +65,7 @@ export function flowChart(steps: Step[], names: Record<string, string>, colors: 
   const start = steps[0]?.reached ?? 0;
   const color = (i: number) => colors[steps[i]?.stage] ?? "#3797f0";
   const { bars, flows } = layout(t);
-  const label = `Funnel: ${steps.map((s) => `${names[s.stage]} ${s.reached}`).join(", ")}`;
+  const label = `${tl("Funnel")}: ${steps.map((s) => `${names[s.stage]} ${s.reached}`).join(", ")}`;
 
   // One horizontal gradient per hand-off: this stage's color into the next.
   // The mouth fades in from nothing, so it reads as "everyone who came in", not as a bar to measure.
@@ -88,13 +90,15 @@ export function flowChart(steps: Step[], names: Record<string, string>, colors: 
     .map((s, i) => {
       const prev = i ? pct(s.reached, steps[i - 1].reached) : null;
       const all = i > 1 ? pct(s.reached, start) : null;
-      const sub = i === 0 ? (start ? "everyone who DMed" : "") : prev ? `${prev}${all ? `<span>${all} of all</span>` : ""}` : "";
+      const sub = i === 0 ? (start ? tl("everyone who DMed") : "") : prev ? `${prev}${all ? `<span>${tl("{p} of all", { p: all })}</span>` : ""}` : "";
       const lost = s.reached - s.through;
       const out =
-        i + 1 < n ? `${fmt(s.through)} moved on${s.reached ? ` (${pct(s.through, s.reached)})` : ""}${lost > 0 ? `, ${fmt(lost)} stopped here` : ""}` : "the finish line";
+        i + 1 < n
+          ? `${tl("{n} moved on", { n: fmt(s.through) })}${s.reached ? ` (${pct(s.through, s.reached)})` : ""}${lost > 0 ? `, ${tl("{n} stopped here", { n: fmt(lost) })}` : ""}`
+          : tl("the finish line");
       const at = i + 1 === n && n > 2 ? "right:0;text-align:right" : `left:${r((100 * bars[i].x) / W)}%`;
       return `<div class="fc-col" tabindex="0" style="--c:${color(i)};${at};width:${r(100 / n)}%"><div class="fc-n">${fmt(s.reached)}</div><div class="fc-name">${names[s.stage]}</div>
-<div class="fc-pct">${sub || "&nbsp;"}</div><div class="fc-tip">${fmt(s.reached)} reached${all ? `<i>, ${all} of all</i>` : ""}<br>${out}</div></div>`;
+<div class="fc-pct">${sub || "&nbsp;"}</div><div class="fc-tip">${tl("{n} reached", { n: fmt(s.reached) })}${all ? `<i>, ${tl("{p} of all", { p: all })}</i>` : ""}<br>${out}</div></div>`;
     })
     .join("");
   const rows = steps
@@ -107,8 +111,8 @@ export function flowChart(steps: Step[], names: Record<string, string>, colors: 
 <svg class="fc-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true" focusable="false"><defs>${defs}</defs>
 ${flows.map((f) => `<path class="fc-flow" d="${f.d}" fill="url(#fc-f${f.from})"/>`).join("")}
 ${svgBars}</svg>
-<div class="fc-cols">${cols}</div>${start ? "" : '<div class="fc-empty">No leads in this range yet.</div>'}</div>
-<table class="sr"><caption>Leads by stage</caption><thead><tr><th scope="col">Stage</th><th scope="col">Reached</th><th scope="col">Made it through</th><th scope="col">% of previous</th><th scope="col">% of all</th></tr></thead><tbody>${rows}</tbody></table>`;
+<div class="fc-cols">${cols}</div>${start ? "" : `<div class="fc-empty">${tl("No leads in this range yet.")}</div>`}</div>
+<table class="sr"><caption>${tl("Leads by stage")}</caption><thead><tr><th scope="col">${tl("Stage")}</th><th scope="col">${tl("Reached")}</th><th scope="col">${tl("Made it through")}</th><th scope="col">${tl("% of previous")}</th><th scope="col">${tl("% of all")}</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 // Flow chart styles, kept here so theme.ts stays untouched. Columns sit over the SVG; the bars live under the labels.

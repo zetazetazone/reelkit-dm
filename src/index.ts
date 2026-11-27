@@ -15,6 +15,7 @@ import { handleClick } from "./links";
 import { getSubscriber, parseInbound } from "./manychat";
 import { authorizeUrl, exchangeCode, graph, fetchProfile, parseComments, parseMessageUpdates, parseParts, parseReplies, parseSignedRequest, parseWebhook, subscribe, verifySignature } from "./meta";
 import { applyUpdate, mediaRoute, saveParts, saveReplyTo } from "./attachments";
+import { LANGUAGE, tl } from "./i18n";
 import { legalPage } from "./pages";
 import { saveProfile } from "./profiles";
 import { withSettings } from "./settings";
@@ -106,7 +107,7 @@ async function handleAuth(req: Request, env: Env, pathname: string): Promise<Res
   const code = url.searchParams.get("code");
   const expected = (req.headers.get("Cookie") ?? "").match(new RegExp(`(?:^|;\\s*)${STATE_COOKIE}=([^;]+)`))?.[1];
   if (!code || !state || state !== expected) {
-    const why = url.searchParams.get("error_description") ?? "That sign-in expired or was opened in another browser. Try again here.";
+    const why = url.searchParams.get("error_description") ?? tl("That sign-in expired or was opened in another browser. Try again here.");
     return withCleared(loginPage(why, req));
   }
   const login = state.startsWith("login:");
@@ -117,10 +118,10 @@ async function handleAuth(req: Request, env: Env, pathname: string): Promise<Res
       const owner = await ownerId(env).catch(() => null);
       const me = await graph<{ user_id: string; username?: string }>(`/me?fields=user_id,username`, { headers: { Authorization: `Bearer ${token}` } });
       const who = me.user_id;
-      if (owner && who !== owner) return withCleared(loginPage("That Instagram account isn't the one this setter runs.", req));
+      if (owner && who !== owner) return withCleared(loginPage(tl("That Instagram account isn't the one this setter runs."), req));
       // The very first sign-in on a fresh install claims it, so only the account it was set up for (brand.ts) may.
       if (!owner && (me.username ?? "").toLowerCase() !== IG_HANDLE.toLowerCase()) {
-        return withCleared(loginPage(`This Reelkit DM is set up for @${IG_HANDLE}. Log in with that Instagram account.`, req));
+        return withCleared(loginPage(tl("This Reelkit DM is set up for @{handle}. Log in with that Instagram account.", { handle: IG_HANDLE }), req));
       }
       await setSetting(env.DB, "ig_token", token); // a fresh 60-day token is a free bonus of logging in
       await setSetting(env.DB, "ig_token_at", String(Date.now()));
@@ -146,7 +147,7 @@ async function handleAuth(req: Request, env: Env, pathname: string): Promise<Res
     await subscribe(token);
   } catch (e) {
     console.error("instagram login/connect failed:", e);
-    return withCleared(loginPage(`Instagram didn't finish the sign-in (${String(e).slice(0, 120)}). Try again.`, req));
+    return withCleared(loginPage(tl("Instagram didn't finish the sign-in ({error}). Try again.", { error: String(e).slice(0, 120) }), req));
   }
   return Response.redirect(`${url.origin}/admin`, 303);
 }
@@ -172,8 +173,8 @@ async function guarded(req: Request, env: Env, ctx: ExecutionContext): Promise<R
     await logError(env.DB, "request", `${req.method} ${pathname}`, e);
     if (req.method === "GET" && pathname.startsWith("/admin")) {
       return new Response(
-        `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="3">
-<title>One sec</title>${FAVICON}<body style="margin:0;display:grid;place-items:center;height:100vh;background:#000;color:#a8a8a8;font:15px -apple-system,system-ui,sans-serif">Busy for a second, reloading…</body>`,
+        `<!doctype html><html lang="${LANGUAGE}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="3">
+<title>${tl("One sec")}</title>${FAVICON}<body style="margin:0;display:grid;place-items:center;height:100vh;background:#000;color:#a8a8a8;font:15px -apple-system,system-ui,sans-serif">${tl("Busy for a second, reloading…")}</body>`,
         { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Retry-After": "3" } },
       );
     }
@@ -192,7 +193,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
     if (pathname === "/login" && req.method === "POST") {
       // The password form: same 90-day cookie as Instagram login, so a phone signs in once.
       const pw = String((await req.formData().catch(() => null))?.get("password") ?? "");
-      if (!env.ADMIN_PASSWORD || pw !== env.ADMIN_PASSWORD) return loginPage("Wrong password.", req);
+      if (!env.ADMIN_PASSWORD || pw !== env.ADMIN_PASSWORD) return loginPage(tl("Wrong password."), req);
       return new Response(null, { status: 303, headers: { Location: `${new URL(req.url).origin}/admin/dashboard`, "Set-Cookie": await sessionCookie(env, Date.now()) } });
     }
     if (pathname === "/login") return (await role(req, env)) === "admin" ? Response.redirect(`${new URL(req.url).origin}/admin/dashboard`, 302) : loginPage(null, req);
@@ -234,7 +235,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
         return Response.redirect(`${new URL(req.url).origin}/login`, 302);
       }
       if (!who) {
-        return new Response("login required", { status: 401, headers: { "WWW-Authenticate": 'Basic realm="reelkit-dm"' } });
+        return new Response(tl("login required"), { status: 401, headers: { "WWW-Authenticate": 'Basic realm="reelkit-dm"' } });
       }
       if (pathname === "/admin/password") return Response.redirect(`${new URL(req.url).origin}/admin/dashboard`, 302);
       if (pathname.startsWith("/admin/media/")) return mediaRoute(env.DB, req, pathname, who === "review");

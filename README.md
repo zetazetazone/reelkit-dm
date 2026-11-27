@@ -1,10 +1,14 @@
 # Reelkit DM
 
+**English** · [Español](README.es.md)
+
 **Instagram DM automation you own.** Someone comments a keyword on your reel, and they get your DM with the link, in about a second. Story replies, DM keywords, a visual flow builder, a live inbox and your numbers are all included.
 
 It's open source and runs on your own Cloudflare account through Instagram's official API. Your contacts and conversations sit in your own database, and there is no per-contact pricing. If you've used Manychat for Instagram, you'll know your way around: Reelkit DM is a self-hosted alternative for one Instagram account.
 
 **You don't need to know how to code.** One command sets it up and tells you what to click.
+
+The console speaks Spanish or English. Setup asks which.
 
 ![Reelkit DM's Home page: messages, reach, reply rate and top automations](assets/screenshots/home.png)
 
@@ -64,7 +68,7 @@ claude
 
 Then type **set this up**. Claude runs everything, explains each step in plain words, and walks you through the parts that need your hands.
 
-**Or run it yourself.** It asks three questions and does the rest:
+**Or run it yourself.** It asks a few questions (the console's language, your Instagram username, your name or business, a contact email) and does the rest:
 
 ```bash
 npm run setup
@@ -76,7 +80,7 @@ Either way, you can stop at any point. Run it again and it continues where it le
 
 | Setup does this for you | You do this |
 | --- | --- |
-| Installs Reelkit DM's tools | Answer three questions: your Instagram username, your name or business, a contact email |
+| Installs Reelkit DM's tools | Answer the questions: language, your Instagram username, your name or business, a contact email |
 | Creates your database and message queue on Cloudflare | Click **Allow** when Cloudflare opens in your browser |
 | Builds every database table | |
 | Makes your passwords and stores them safely | |
@@ -136,10 +140,12 @@ These files are yours. Git ignores them, so updates never overwrite them and the
 
 | File | What's in it |
 | --- | --- |
-| `reelkit-dm.config.json` | Your answers: Instagram username, business name, your link |
+| `reelkit-dm.config.json` | Your answers: language, Instagram username, business name, your link |
 | `.env` | Your passwords and keys. Never share it. |
 | `MY-SETUP.md` | Your console address, your password and your Meta steps. Never share it. |
 | `src/prompt.ts`, `src/knowledge.ts` | The AI's script, if you turn the AI on |
+
+To change the console's language, set `"language"` to `"es"` or `"en"` in `reelkit-dm.config.json` and run `npm run setup`.
 
 ## Getting updates
 

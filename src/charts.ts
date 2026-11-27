@@ -3,6 +3,7 @@
 // the hover / touch readout: a guide line and a tooltip with every series' value for that day. Styles: theme.ts.
 
 import { esc } from "./admin";
+import { LOCALE } from "./i18n";
 
 export interface Series {
   name: string;
@@ -57,8 +58,8 @@ export function lineChart(series: Series[], labels: string[], opts: { label: str
 
 // One row of a horizontal bar list: label, count, share, and the bar. `share` is 0-1.
 export function barRow(label: string, count: number, share: number | null, note = "", secondary = false): string {
-  const pct = share === null ? "" : `${share > 0 && share < 0.001 ? "<0.1" : Math.round(share * 1000) / 10}%`;
-  return `<div class="fb${secondary ? " sec" : ""}"><div class="fb-l">${esc(label)}${note ? ` <span class="st">${esc(note)}</span>` : ""}</div><div class="fb-n"><b>${count.toLocaleString("en-US")}</b>${pct}</div>
+  const pct = share === null ? "" : `${share > 0 && share < 0.001 ? `<${(0.1).toLocaleString(LOCALE)}` : (Math.round(share * 1000) / 10).toLocaleString(LOCALE)}%`;
+  return `<div class="fb${secondary ? " sec" : ""}"><div class="fb-l">${esc(label)}${note ? ` <span class="st">${esc(note)}</span>` : ""}</div><div class="fb-n"><b>${count.toLocaleString(LOCALE)}</b>${pct}</div>
 <div class="fb-t"><i style="width:${share === null ? 0 : Math.max(count > 0 ? 1 : 0, Math.min(100, Math.round(share * 1000) / 10))}%"></i></div></div>`;
 }
 

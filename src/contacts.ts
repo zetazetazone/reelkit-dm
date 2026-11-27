@@ -4,6 +4,7 @@
 
 import { esc, page, type Role } from "./admin";
 import { avatar } from "./dashboard";
+import { LOCALE, tl } from "./i18n";
 import type { Env } from "./setter";
 import { icon } from "./theme";
 
@@ -60,22 +61,27 @@ export async function contactsPage(env: Env, who: Role, q: URLSearchParams): Pro
 <span class="when">${r.last_at ? `<time data-t="${r.last_at}" data-day></time>` : "–"}</span><span class="when first"><time data-t="${r.created_at}" data-day></time></span></a>`;
     })
     .join("");
-  const empty = search || tag ? `Nobody matches${search ? ` "${esc(search)}"` : ""}${tag ? ` with the tag ${esc(tag)}` : ""}. <a href="/admin/contacts">Show everyone</a>` : "No contacts yet. Anyone who DMs you or comments a keyword shows up here.";
-  const side = `<aside class="ct-side"><h3>Tags</h3><a href="${link({ tag: null, page: null })}"${tag ? "" : ' class="on"'}><span>Everyone</span><span></span></a>${
-    tags.map((t) => `<a href="${link({ tag: t.tag, page: null })}"${t.tag === tag ? ' class="on"' : ""}><span>${esc(t.tag)}</span><span>${t.n.toLocaleString("en-US")}</span></a>`).join("") ||
-    `<p class="none">No tags yet. Automations and the Inbox can tag people.</p>`
+  const nobody = search && tag
+    ? tl("Nobody matches \"{q}\" with the tag {tag}.", { q: esc(search), tag: esc(tag) })
+    : search
+      ? tl("Nobody matches \"{q}\".", { q: esc(search) })
+      : tl("Nobody matches with the tag {tag}.", { tag: esc(tag) });
+  const empty = search || tag ? `${nobody} <a href="/admin/contacts">${tl("Show everyone")}</a>` : tl("No contacts yet. Anyone who DMs you or comments a keyword shows up here.");
+  const side = `<aside class="ct-side"><h3>${tl("Tags")}</h3><a href="${link({ tag: null, page: null })}"${tag ? "" : ' class="on"'}><span>${tl("Everyone")}</span><span></span></a>${
+    tags.map((t) => `<a href="${link({ tag: t.tag, page: null })}"${t.tag === tag ? ' class="on"' : ""}><span>${esc(t.tag)}</span><span>${t.n.toLocaleString(LOCALE)}</span></a>`).join("") ||
+    `<p class="none">${tl("No tags yet. Automations and the Inbox can tag people.")}</p>`
   }</aside>`;
   const pager =
     pageNo > 1 || more
-      ? `<div class="pager">${pageNo > 1 ? `<a href="${link({ page: pageNo > 2 ? String(pageNo - 1) : null })}">Newer</a>` : "<span></span>"}${more ? `<a href="${link({ page: String(pageNo + 1) })}">Older</a>` : ""}</div>`
+      ? `<div class="pager">${pageNo > 1 ? `<a href="${link({ page: pageNo > 2 ? String(pageNo - 1) : null })}">${tl("Newer")}</a>` : "<span></span>"}${more ? `<a href="${link({ page: String(pageNo + 1) })}">${tl("Older")}</a>` : ""}</div>`
       : "";
 
   return page(
     "Contacts",
     `<div class="ct">${side}<div><div class="ct-bar"><form method="get" action="/admin/contacts" role="search">${tag ? `<input type="hidden" name="tag" value="${esc(tag)}">` : ""}
-<div class="srch">${icon("search", 16)}<input type="search" name="q" value="${esc(search)}" placeholder="Search by name or @username" aria-label="Search contacts"></div></form>
-<span>${total.toLocaleString("en-US")} ${total === 1 ? "contact" : "contacts"}${tag ? ` tagged ${esc(tag)}` : ""}</span></div>
-<div class="ct-tbl"><div class="ct-h"><span>Name</span><span>Tags</span><span>Last message</span><span>First seen</span></div>${list || `<p class="none">${empty}</p>`}</div>${pager}</div></div>`,
+<div class="srch">${icon("search", 16)}<input type="search" name="q" value="${esc(search)}" placeholder="${tl("Search by name or @username")}" aria-label="${tl("Search contacts")}"></div></form>
+<span>${(total === 1 ? (tag ? tl("1 contact tagged {tag}", { tag: esc(tag) }) : tl("1 contact")) : tag ? tl("{n} contacts tagged {tag}", { n: total.toLocaleString(LOCALE), tag: esc(tag) }) : tl("{n} contacts", { n: total.toLocaleString(LOCALE) }))}</span></div>
+<div class="ct-tbl"><div class="ct-h"><span>${tl("Name")}</span><span>${tl("Tags")}</span><span>${tl("Last message")}</span><span>${tl("First seen")}</span></div>${list || `<p class="none">${empty}</p>`}</div>${pager}</div></div>`,
     who,
     env,
   );

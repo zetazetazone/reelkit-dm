@@ -17,7 +17,7 @@ import type { Env } from "./setter";
 import { icon } from "./theme";
 
 import { ES_EDITOR } from "./i18n/es";
-import { LANGUAGE } from "./i18n";
+import { LANGUAGE, LOCALE, tl } from "./i18n";
 
 // The editor runs in the browser, so it gets its own tl(): the Spanish for its texts (src/i18n/es_editor.ts) when the
 // console is in Spanish, an empty table in English.
@@ -125,12 +125,12 @@ dialog.au-new::backdrop{background:rgba(0,0,0,.45)}
 </style>`;
 
 const SOURCES: { value: Trigger["source"]; label: string }[] = [
-  { value: "comment", label: "Post or Reel Comments" },
-  { value: "story", label: "Story Reply" },
-  { value: "dm", label: "DM Keyword" },
-  { value: "mention", label: "Story Mention" },
-  { value: "welcome", label: "Welcome Message" },
-  { value: "none", label: "Button only" },
+  { value: "comment", label: tl("Post or Reel Comments") },
+  { value: "story", label: tl("Story Reply") },
+  { value: "dm", label: tl("DM Keyword") },
+  { value: "mention", label: tl("Story Mention") },
+  { value: "welcome", label: tl("Welcome Message") },
+  { value: "none", label: tl("Button only") },
 ];
 
 const chips = (kw: string) =>
@@ -138,7 +138,7 @@ const chips = (kw: string) =>
     .split(",")
     .map((k) => k.trim())
     .filter(Boolean)
-    .map((k) => `<span class="chip">${esc(k === "*" ? "anything" : k)}</span>`)
+    .map((k) => `<span class="chip">${esc(k === "*" ? tl("anything") : k)}</span>`)
     .join(" ");
 
 export function triggerLine(t: Pick<Trigger, "source" | "keyword" | "media_id">, label: Map<string, string>): string {
@@ -146,57 +146,78 @@ export function triggerLine(t: Pick<Trigger, "source" | "keyword" | "media_id">,
   switch (t.source) {
     case "comment": {
       const where =
-        t.media_id === NEXT_POST ? "next Post or Reel" : t.media_id ? `specific Post or Reel <small>(${esc(label.get(t.media_id) ?? t.media_id)})</small>` : "any Post or Reel";
-      return `User comments on ${where}${anyText ? "" : ` and comment contains ${chips(t.keyword)}`}`;
+        t.media_id === NEXT_POST
+          ? tl("next Post or Reel")
+          : t.media_id
+            ? tl("specific Post or Reel {post}", { post: `<small>(${esc(label.get(t.media_id) ?? t.media_id)})</small>` })
+            : tl("any Post or Reel");
+      return anyText ? tl("User comments on {where}", { where }) : tl("User comments on {where} and comment contains {words}", { where, words: chips(t.keyword) });
     }
     case "dm":
-      return `User sends a message${anyText ? "" : ` that contains ${chips(t.keyword)}`}`;
-    case "story":
-      return `User replies to ${t.media_id ? "a specific Story" : "your Story"}${anyText ? "" : ` with ${chips(t.keyword)}`}`;
+      return anyText ? tl("User sends a message") : tl("User sends a message that contains {words}", { words: chips(t.keyword) });
+    case "story": {
+      const story = t.media_id ? tl("a specific Story") : tl("your Story");
+      return anyText ? tl("User replies to {story}", { story }) : tl("User replies to {story} with {words}", { story, words: chips(t.keyword) });
+    }
     case "mention":
-      return "User mentions you in their Story";
+      return tl("User mentions you in their Story");
     case "welcome":
-      return "New conversation: their very first message";
+      return tl("New conversation: their very first message");
     default:
-      return "Only from a button, Conversation Starter or another automation";
+      return tl("Only from a button, Conversation Starter or another automation");
   }
 }
 
-const pct = (n: number, of: number) => (of ? `${((100 * n) / of).toFixed(1)}%` : "n/a");
+const pct = (n: number, of: number) => (of ? `${((100 * n) / of).toFixed(1)}%` : tl("n/a"));
 
 // The broadcast's state under the card's trigger lines: sending, scheduled (with the start in the viewer's time),
 // paused or finished, with how many it has sent, its cap and why it stopped.
 function broadcastLine(b: Broadcast | undefined, sent: number, now: number): string {
   if (!b) return "";
-  const n = (x: number) => x.toLocaleString("en-US");
+  const n = (x: number) => x.toLocaleString(LOCALE);
   const scheduled = b.status === "running" && b.start_at && b.start_at > now;
   const state = scheduled ? "scheduled" : b.status;
-  const label = { scheduled: "Broadcast scheduled", running: "Broadcast sending", paused: "Broadcast paused", done: "Broadcast finished" }[state] ?? "Broadcast";
+  const label =
+    { scheduled: tl("Broadcast scheduled"), running: tl("Broadcast sending"), paused: tl("Broadcast paused"), done: tl("Broadcast finished") }[state] ?? tl("Broadcast");
   const parts = [
-    scheduled ? `starts <time data-t="${b.start_at}"></time>` : "",
-    `${n(sent)} sent of ${n(b.cap)}`,
-    b.status === "running" ? `${n(b.per_min)} a minute` : "",
-    b.status !== "done" && b.left != null ? `${n(b.left)} reachable now` : "",
+    scheduled ? tl("starts {time}", { time: `<time data-t="${b.start_at}"></time>` }) : "",
+    tl("{n} sent of {cap}", { n: n(sent), cap: n(b.cap) }),
+    b.status === "running" ? tl("{n} a minute", { n: n(b.per_min) }) : "",
+    b.status !== "done" && b.left != null ? tl("{n} reachable now", { n: n(b.left) }) : "",
     // The cap note's "(N more inside the window right now)" was true when it stopped; the live count is above.
-    b.note ? esc(b.note.replace(/\s*\([^)]*right now\)$/, "")) : "",
+    b.note ? esc(b.note.replace(/\s*\([^)]*(?:right now|ahora mismo)\)$/, "")) : "",
   ].filter(Boolean);
   return `<span class="sp"></span><div class="bc ${state}"><b>${label}</b><span>${parts.join(" · ")}</span></div>`;
 }
 
+// [seconds, one, many]: "1 day ago" / "{n} days ago".
+const AGO: [number, string, string][] = [
+  [31536000, tl("1 year ago"), tl("{n} years ago")],
+  [2592000, tl("1 month ago"), tl("{n} months ago")],
+  [604800, tl("1 week ago"), tl("{n} weeks ago")],
+  [86400, tl("1 day ago"), tl("{n} days ago")],
+  [3600, tl("1 hour ago"), tl("{n} hours ago")],
+  [60, tl("1 minute ago"), tl("{n} minutes ago")],
+];
 function ago(ms: number | null, now: number): string {
   if (!ms) return "";
   const s = Math.max(0, (now - ms) / 1000);
-  const unit = ([[31536000, "year"], [2592000, "month"], [604800, "week"], [86400, "day"], [3600, "hour"], [60, "minute"]] as const).find(([n]) => s >= n);
-  if (!unit) return "just now";
+  const unit = AGO.find(([n]) => s >= n);
+  if (!unit) return tl("just now");
   const n = Math.floor(s / unit[0]);
-  return `${n} ${unit[1]}${n === 1 ? "" : "s"} ago`;
+  return n === 1 ? unit[1] : unit[2].replace("{n}", String(n));
 }
 
 export const statusOf = (t: Trigger): "live" | "off" | "draft" => (t.enabled ? "live" : t.published_at ? "off" : "draft");
-const badge = (t: Trigger) => `<span class="st-b ${statusOf(t)}">${statusOf(t).toUpperCase()}</span>`;
+const BADGE = { live: tl("LIVE"), off: tl("OFF"), draft: tl("DRAFT") };
+const badge = (t: Trigger) => `<span class="st-b ${statusOf(t)}">${BADGE[statusOf(t)]}</span>`;
 
-const DEFAULT_NAME: Partial<Record<Trigger["source"], string>> = { mention: "Story Mention Reply", welcome: "Welcome Message", none: "Button-only automation" };
-export const nameOf = (t: Trigger) => t.name || DEFAULT_NAME[t.source] || t.keyword || "Untitled automation";
+const DEFAULT_NAME: Partial<Record<Trigger["source"], string>> = {
+  mention: tl("Story Mention Reply"),
+  welcome: tl("Welcome Message"),
+  none: tl("Button-only automation"),
+};
+export const nameOf = (t: Trigger) => t.name || DEFAULT_NAME[t.source] || t.keyword || tl("Untitled automation");
 
 interface Stats {
   runs: number;
@@ -271,9 +292,9 @@ const tg = (source: Trigger["source"], keyword: string, nodes: Node[], edges: [s
 
 export const TEMPLATES: Record<string, { name: string; emoji: string; desc: string; graph: () => Graph }> = {
   comment: {
-    name: "Comment keyword → DM link",
+    name: tl("Comment keyword → DM link"),
     emoji: "💬",
-    desc: "Someone comments a keyword, they get a DM with a button that sends the link.",
+    desc: tl("Someone comments a keyword, they get a DM with a button that sends the link."),
     graph: () =>
       tg(
         "comment",
@@ -287,9 +308,9 @@ export const TEMPLATES: Record<string, { name: string; emoji: string; desc: stri
       ),
   },
   followers: {
-    name: "Comment keyword → link for followers",
+    name: tl("Comment keyword → link for followers"),
     emoji: "🔒",
-    desc: "The link only goes to people who follow you; everyone else is asked to follow first.",
+    desc: tl("The link only goes to people who follow you; everyone else is asked to follow first."),
     graph: () =>
       tg(
         "comment",
@@ -304,9 +325,9 @@ export const TEMPLATES: Record<string, { name: string; emoji: string; desc: stri
       ),
   },
   dm: {
-    name: "DM keyword → link + follow-up",
+    name: tl("DM keyword → link + follow-up"),
     emoji: "✉️",
-    desc: "A DM with the keyword gets the link, then a nudge an hour later if they go quiet.",
+    desc: tl("A DM with the keyword gets the link, then a nudge an hour later if they go quiet."),
     graph: () =>
       tg(
         "dm",
@@ -320,9 +341,9 @@ export const TEMPLATES: Record<string, { name: string; emoji: string; desc: stri
       ),
   },
   story: {
-    name: "Story reply → tag and hand to the AI",
+    name: tl("Story reply → tag and hand to the AI"),
     emoji: "📸",
-    desc: "Thank people who reply to your Story, ask what they're after, tag them and let the AI take over.",
+    desc: tl("Thank people who reply to your Story, ask what they're after, tag them and let the AI take over."),
     graph: () =>
       tg(
         "story",
@@ -336,9 +357,9 @@ export const TEMPLATES: Record<string, { name: string; emoji: string; desc: stri
       ),
   },
   welcome: {
-    name: "Welcome Message",
+    name: tl("Welcome Message"),
     emoji: "👋",
-    desc: "First DM ever and no keyword matched: say hi, sort them with quick replies, hand off to the AI.",
+    desc: tl("First DM ever and no keyword matched: say hi, sort them with quick replies, hand off to the AI."),
     graph: () =>
       tg(
         "welcome",
@@ -353,15 +374,15 @@ export const TEMPLATES: Record<string, { name: string; emoji: string; desc: stri
       ),
   },
   mention: {
-    name: "Story Mention Reply",
+    name: tl("Story Mention Reply"),
     emoji: "🙌",
-    desc: "Thank people who mention you in their Story.",
+    desc: tl("Thank people who mention you in their Story."),
     graph: () => tg("mention", "*", [msg("m1", 380, 0, [{ text: "thanks for the shoutout 🙏 means a lot" }])], [["trigger", "next", "m1"]]),
   },
   blank: {
-    name: "Untitled automation",
+    name: tl("Untitled automation"),
     emoji: "✨",
-    desc: "Start from scratch on an empty canvas.",
+    desc: tl("Start from scratch on an empty canvas."),
     graph: () => tg("dm", "", [msg("m1", 380, 0, [{ text: "" }])], [["trigger", "next", "m1"]]),
   },
 };
@@ -369,7 +390,10 @@ export const TEMPLATES: Record<string, { name: string; emoji: string; desc: stri
 // A new automation: a DRAFT (off) whose draft is the template. The live graph is just the When... node, so the old
 // builder's conversion never touches it.
 const dmClash = (o: { t: Trigger; word: string }) =>
-  `When...: "${nameOf(o.t)}" already answers the DM keyword ${o.word.toUpperCase()}. A DM keyword can start only one automation, so take it off that one first.`;
+  tl("When...: \"{name}\" already answers the DM keyword {word}. A DM keyword can start only one automation, so take it off that one first.", {
+    name: nameOf(o.t),
+    word: o.word.toUpperCase(),
+  });
 
 // The live automation already waiting for the next post, if any other than `id`.
 const waitingForNextPost = (env: Env, id: number) =>
@@ -393,9 +417,9 @@ async function create(env: Env, template: string, folder: string | null, now: nu
 export async function automationsBody(env: Env, req: Request, who: Role, label: Map<string, string>, now = Date.now(), after = ""): Promise<string> {
   const u = new URL(req.url).searchParams;
   const tab = u.get("tab") === "basic" ? "basic" : u.get("tab") === "trash" ? "trash" : "all";
-  const tabs = `<nav class="au-nav" aria-label="Automation">${[
-    ["all", "My Automations", "flow"],
-    ["basic", "Basic", "shapes"],
+  const tabs = `<nav class="au-nav" aria-label="${tl("Automation")}">${[
+    ["all", tl("My Automations"), "flow"],
+    ["basic", tl("Basic"), "shapes"],
   ]
     .map(([k, l, ic]) => `<a href="/admin/automations${k === "all" ? "" : `?tab=${k}`}"${k === tab || (k === "all" && tab === "trash") ? ' class="on"' : ""}>${icon(ic, 16, 1.8)}${l}</a>`)
     .join("")}</nav>`;
@@ -408,10 +432,10 @@ function newDialog(folder: string | null): string {
     .filter(([k]) => k !== "mention")
     .map(
       ([k, t]) => `<form method="post" action="/admin/automations/new"><input type="hidden" name="template" value="${k}">${folder ? `<input type="hidden" name="folder" value="${esc(folder)}">` : ""}
-<button><span class="em">${t.emoji}</span>${k === "blank" ? "Start from scratch" : esc(t.name)}<small>${esc(t.desc)}</small></button></form>`,
+<button><span class="em">${t.emoji}</span>${k === "blank" ? tl("Start from scratch") : esc(t.name)}<small>${esc(t.desc)}</small></button></form>`,
     )
     .join("");
-  return `<dialog class="au-new" id="au-new"><div class="hd"><h2>New Automation</h2><form method="dialog"><button aria-label="Close">×</button></form></div><div class="au-tpl">${cards}</div></dialog>`;
+  return `<dialog class="au-new" id="au-new"><div class="hd"><h2>${tl("New Automation")}</h2><form method="dialog"><button aria-label="${tl("Close")}">×</button></form></div><div class="au-tpl">${cards}</div></dialog>`;
 }
 
 const menuForm = (id: number, action: string, label: string, extra = "", cls = "") =>
@@ -454,10 +478,10 @@ async function listTab(env: Env, u: URLSearchParams, who: Role, label: Map<strin
   const all_folders = await folders(env);
   const admin = who === "admin";
   const moveOpts = (cur: string | null) =>
-    `<option value="" disabled selected>Move to…</option>${cur ? `<option value="/">Top level</option>` : ""}${all_folders
+    `<option value="" disabled selected>${tl("Move to…")}</option>${cur ? `<option value="/">${tl("Top level")}</option>` : ""}${all_folders
       .filter((f) => f !== cur)
       .map((f) => `<option value="${esc(f)}">${esc(f)}</option>`)
-      .join("")}<option value="+">+ New folder…</option>`;
+      .join("")}<option value="+">${tl("+ New folder…")}</option>`;
   const rows = list
     .map((t) => {
       const s = st(t);
@@ -465,25 +489,25 @@ async function listTab(env: Env, u: URLSearchParams, who: Role, label: Map<strin
       const sw =
         statusOf(t) === "draft"
           ? ""
-          : `<form method="post" action="/admin/automations/${t.id}/toggle" class="switch" title="${t.enabled ? "Live: tap to turn off" : "Off: tap to turn on"}"><input type="checkbox"${t.enabled ? " checked" : ""}${admin ? ' onchange="this.form.submit()"' : " disabled"} aria-label="On/off"><span></span></form>`;
+          : `<form method="post" action="/admin/automations/${t.id}/toggle" class="switch" title="${t.enabled ? tl("Live: tap to turn off") : tl("Off: tap to turn on")}"><input type="checkbox"${t.enabled ? " checked" : ""}${admin ? ' onchange="this.form.submit()"' : " disabled"} aria-label="${tl("On/off")}"><span></span></form>`;
       const menu = admin
-        ? `<details class="au-m"><summary aria-label="More">⋯</summary><div>
-<button type="button" onclick="auRename(${t.id}, this.dataset.n)" data-n="${esc(name)}">Rename</button>
-${menuForm(t.id, "duplicate", "Duplicate")}
+        ? `<details class="au-m"><summary aria-label="${tl("More")}">⋯</summary><div>
+<button type="button" onclick="auRename(${t.id}, this.dataset.n)" data-n="${esc(name)}">${tl("Rename")}</button>
+${menuForm(t.id, "duplicate", tl("Duplicate"))}
 <form method="post" action="/admin/automations/${t.id}/move"><select name="folder" onchange="auMove(this)">${moveOpts(t.folder)}</select></form>
-${menuForm(t.id, "delete", "Delete", ` onsubmit="return confirm('Move to Trash?')"`, "dz")}</div></details>`
+${menuForm(t.id, "delete", tl("Delete"), ` onsubmit="return confirm('${tl("Move to Trash?")}')"`, "dz")}</div></details>`
         : "<span></span>";
       // Two lines on one grid: the automation, then its trigger with the switch and the trigger's numbers.
-      return `<article class="au-row"><span class="cb">${admin ? `<input type="checkbox" name="ids" value="${t.id}" form="bulk" aria-label="Select ${esc(name)}">` : ""}</span>
+      return `<article class="au-row"><span class="cb">${admin ? `<input type="checkbox" name="ids" value="${t.id}" form="bulk" aria-label="${esc(tl("Select {name}", { name }))}">` : ""}</span>
 <div class="nmc"><a class="nm" href="/admin/flows/${t.id}">${badge(t)}<span>${esc(name)}</span></a></div><span class="sp"></span>
-<div class="mc-num runs">${s.runs.toLocaleString("en-US")}</div><div class="mc-num ctr">${pct(s.clicks, s.runs)}</div><div class="mod">${ago(t.updated_at ?? t.created_at, now)}</div>${menu}
+<div class="mc-num runs">${s.runs.toLocaleString(LOCALE)}</div><div class="mc-num ctr">${pct(s.clicks, s.runs)}</div><div class="mod">${ago(t.updated_at ?? t.created_at, now)}</div>${menu}
 ${triggersOf(t)
   .map((x, i, list) => {
     // One line per trigger, each with its own numbers when there's more than one; the switch is the automation's.
     const n = list.length > 1 ? (s.via?.get(x.id) ?? { runs: 0, clicks: 0 }) : s;
-    const note = i ? "" : `${t.draft && t.published_at ? ` · <i>unpublished changes</i>` : ""}${q && t.folder ? ` · in ${esc(t.folder)}` : ""}`;
+    const note = i ? "" : `${t.draft && t.published_at ? ` · <i>${tl("unpublished changes")}</i>` : ""}${q && t.folder ? ` · ${tl("in {folder}", { folder: esc(t.folder) })}` : ""}`;
     return `<span class="sp"></span><div class="trg"><span class="ig"></span>${triggerLine(x, label)}${note}</div>
-<div class="sw">${i ? "" : sw}</div><div class="sub">${n.runs.toLocaleString("en-US")}</div><div class="sub">${pct(n.clicks, n.runs)}</div><span class="sp"></span><span class="sp"></span>`;
+<div class="sw">${i ? "" : sw}</div><div class="sub">${n.runs.toLocaleString(LOCALE)}</div><div class="sub">${pct(n.clicks, n.runs)}</div><span class="sp"></span><span class="sp"></span>`;
   })
   .join("")}${broadcastLine(broadcasts.get(t.id), s.runs, now)}</article>`;
     })
@@ -497,42 +521,48 @@ ${triggersOf(t)
           .map(
             (f) => `<div class="au-fd"><a href="${qs({}, { folder: f })}">${icon("folder", 18, 1.8)}<span>${esc(f)}</span> <small>${counts.get(f) ?? 0}</small></a>${
               admin
-                ? `<details class="au-m"><summary aria-label="Folder menu">⋯</summary><div>
-<button type="button" onclick="auFolder('rename', this.dataset.f)" data-f="${esc(f)}">Rename</button>
-<button type="button" class="dz" onclick="auFolder('delete', this.dataset.f)" data-f="${esc(f)}">Delete folder</button></div></details>`
+                ? `<details class="au-m"><summary aria-label="${tl("Folder menu")}">⋯</summary><div>
+<button type="button" onclick="auFolder('rename', this.dataset.f)" data-f="${esc(f)}">${tl("Rename")}</button>
+<button type="button" class="dz" onclick="auFolder('delete', this.dataset.f)" data-f="${esc(f)}">${tl("Delete folder")}</button></div></details>`
                 : ""
             }</div>`,
           )
-          .join("")}${admin ? `<button type="button" class="au-fd new" onclick="auFolder('create')">${icon("plus", 18, 1.8)}New Folder</button>` : ""}</div>`;
+          .join("")}${admin ? `<button type="button" class="au-fd new" onclick="auFolder('create')">${icon("plus", 18, 1.8)}${tl("New Folder")}</button>` : ""}</div>`;
   const sortLink = (k: string, l: string, cls = "") => {
     const on = sort === k;
     const next = on && order === "desc" ? "asc" : "desc";
     return `<a class="${[cls, on ? "on" : ""].filter(Boolean).join(" ")}" href="${qs(base, { sort: k, order: next })}">${l}${on ? (order === "desc" ? " ↓" : " ↑") : " ↕"}</a>`;
   };
-  const title = folder ? `<a href="/admin/automations">My Automations</a> › ${esc(folder)}` : q ? "Search results" : "My Automations";
-  return `<div class="au-h"><h2>${title}</h2>${admin ? `<button class="mc-btn" type="button" onclick="document.getElementById('au-new').showModal()">${icon("plus", 18, 1.8)}New Automation</button>` : ""}</div>
+  const title = folder ? `<a href="/admin/automations">${tl("My Automations")}</a> › ${esc(folder)}` : q ? tl("Search results") : tl("My Automations");
+  return `<div class="au-h"><h2>${title}</h2>${admin ? `<button class="mc-btn" type="button" onclick="document.getElementById('au-new').showModal()">${icon("plus", 18, 1.8)}${tl("New Automation")}</button>` : ""}</div>
 <form class="au-f" method="get" action="/admin/automations">${folder ? `<input type="hidden" name="folder" value="${esc(folder)}">` : ""}<input type="hidden" name="sort" value="${sort}"><input type="hidden" name="order" value="${order}">
-<div class="srch">${icon("search", 16)}<input type="search" name="q" value="${esc(q)}" placeholder="Search all Automations" aria-label="Search all automations"></div>
-<select name="trigger" onchange="this.form.submit()" aria-label="Trigger"><option value="">Any Trigger</option>${SOURCES.map((s) => `<option value="${s.value}"${s.value === source ? " selected" : ""}>${s.label}</option>`).join("")}</select>
-<select name="state" onchange="this.form.submit()" aria-label="State"><option value="">Any state</option>${[
-    ["live", "Live"],
-    ["off", "Off"],
-    ["draft", "Draft or unpublished"],
+<div class="srch">${icon("search", 16)}<input type="search" name="q" value="${esc(q)}" placeholder="${tl("Search all Automations")}" aria-label="${tl("Search all automations")}"></div>
+<select name="trigger" onchange="this.form.submit()" aria-label="${tl("Trigger")}"><option value="">${tl("Any Trigger")}</option>${SOURCES.map((s) => `<option value="${s.value}"${s.value === source ? " selected" : ""}>${s.label}</option>`).join("")}</select>
+<select name="state" onchange="this.form.submit()" aria-label="${tl("State")}"><option value="">${tl("Any state")}</option>${[
+    ["live", tl("Live")],
+    ["off", tl("Off")],
+    ["draft", tl("Draft or unpublished")],
   ]
     .map(([v, l]) => `<option value="${v}"${v === state ? " selected" : ""}>${l}</option>`)
     .join("")}</select></form>
 ${folderTiles}
-${folder || q ? "" : `<div class="au-tr"><a href="/admin/automations?tab=trash">${icon("trash", 16, 1.8)}Trash</a></div>`}
-${rows ? `<div class="au-cols"><span></span>${sortLink("name", "Name")}<span></span>${sortLink("runs", "Runs", "r")}<span class="r">CTR</span>${sortLink("modified", "Modified")}<span></span></div>${rows}` : `<div class="au-empty">${q || source || state ? "Nothing matches." : folder ? "This folder is empty." : "No automations yet. Comment and DM keywords, story replies and mentions all start here."}</div>`}
+${folder || q ? "" : `<div class="au-tr"><a href="/admin/automations?tab=trash">${icon("trash", 16, 1.8)}${tl("Trash")}</a></div>`}
+${rows ? `<div class="au-cols"><span></span>${sortLink("name", tl("Name"))}<span></span>${sortLink("runs", tl("Runs"), "r")}<span class="r">${tl("CTR")}</span>${sortLink("modified", tl("Modified"))}<span></span></div>${rows}` : `<div class="au-empty">${
+   q || source || state
+     ? tl("Nothing matches.")
+     : folder
+       ? tl("This folder is empty.")
+       : tl("No automations yet. Comment and DM keywords, story replies and mentions all start here.")
+ }</div>`}
 ${
   admin
-    ? `<form id="bulk" method="post" action="/admin/automations/bulk" class="au-bulk"><span>Selected:</span><select name="folder"><option value="">Move to…</option><option value="/">Top level</option>${all_folders.map((f) => `<option value="${esc(f)}">${esc(f)}</option>`).join("")}</select>
-<button name="act" value="move" class="ghost">Move</button><button name="act" value="delete" class="ghost" onclick="return confirm('Move the selected automations to Trash?')">Delete</button></form>
+    ? `<form id="bulk" method="post" action="/admin/automations/bulk" class="au-bulk"><span>${tl("Selected:")}</span><select name="folder"><option value="">${tl("Move to…")}</option><option value="/">${tl("Top level")}</option>${all_folders.map((f) => `<option value="${esc(f)}">${esc(f)}</option>`).join("")}</select>
+<button name="act" value="move" class="ghost">${tl("Move")}</button><button name="act" value="delete" class="ghost" onclick="return confirm('${tl("Move the selected automations to Trash?")}')">${tl("Delete")}</button></form>
 <script>
 function auPost(action,fields){var f=document.createElement("form");f.method="post";f.action=action;for(var k in fields){var i=document.createElement("input");i.type="hidden";i.name=k;i.value=fields[k];f.appendChild(i)}document.body.appendChild(f);f.submit()}
-function auRename(id,cur){var n=prompt("Rename automation",cur);if(n&&n.trim())auPost("/admin/automations/"+id+"/rename",{name:n.trim()})}
-function auMove(s){var v=s.value;if(v==="+"){v=prompt("New folder name");if(!v||!v.trim()){s.selectedIndex=0;return}s.options[s.options.length]=new Option(v,v.trim(),true,true)}s.form.submit()}
-function auFolder(act,cur){var n=act==="delete"?(confirm("Delete the folder "+cur+"? Its automations move to the top level.")?cur:null):prompt(act==="create"?"Folder name":"Rename folder",cur||"");if(n&&n.trim())auPost("/admin/automations/folders",{act:act,folder:cur||"",name:n.trim()})}
+function auRename(id,cur){var n=prompt(${JSON.stringify(tl("Rename automation"))},cur);if(n&&n.trim())auPost("/admin/automations/"+id+"/rename",{name:n.trim()})}
+function auMove(s){var v=s.value;if(v==="+"){v=prompt(${JSON.stringify(tl("New folder name"))});if(!v||!v.trim()){s.selectedIndex=0;return}s.options[s.options.length]=new Option(v,v.trim(),true,true)}s.form.submit()}
+function auFolder(act,cur){var n=act==="delete"?(confirm(${JSON.stringify(tl("Delete the folder {name}? Its automations move to the top level."))}.replace("{name}",cur))?cur:null):prompt(act==="create"?${JSON.stringify(tl("Folder name"))}:${JSON.stringify(tl("Rename folder"))},cur||"");if(n&&n.trim())auPost("/admin/automations/folders",{act:act,folder:cur||"",name:n.trim()})}
 </script>`
     : ""
 }`;
@@ -542,25 +572,26 @@ async function basicTab(env: Env, who: Role): Promise<string> {
   const { results: triggers } = await env.DB.prepare(`SELECT * FROM triggers WHERE deleted_at IS NULL ORDER BY enabled DESC, id`).all<Trigger>();
   const bySource = (s: Trigger["source"]) => triggers.find((t) => t.source === s);
   const setUp = (template: string) =>
-    who === "admin" ? `<form method="post" action="/admin/automations/new"><input type="hidden" name="template" value="${template}"><button class="mc-btn">Set Up</button></form>` : "";
+    who === "admin" ? `<form method="post" action="/admin/automations/new"><input type="hidden" name="template" value="${template}"><button class="mc-btn">${tl("Set Up")}</button></form>` : "";
   const basic = (title: string, desc: string, t: Trigger | undefined, template: string) =>
     `<div class="row"><div><b>${title}</b><p>${desc}</p></div>${
-      t ? `<a href="/admin/flows/${t.id}" class="${t.enabled ? "live-pill" : "off-pill"}">${t.enabled ? "▷ Live" : statusOf(t) === "draft" ? "Draft" : "Off"}</a>` : setUp(template)
+      t ? `<a href="/admin/flows/${t.id}" class="${t.enabled ? "live-pill" : "off-pill"}">${t.enabled ? `▷ ${tl("Live")}` : statusOf(t) === "draft" ? tl("Draft") : tl("Off")}</a>` : setUp(template)
     }</div>`;
   const ice = await db.getSetting(env.DB, "ice_breakers");
   const menu = await db.getSetting(env.DB, "main_menu");
   const ai = env.AUTOPILOT === "true";
-  return `<div class="au-h"><h2>Basic</h2></div><div class="card basic">
-<div class="row"><div><b>Default Reply: the AI setter answers every other DM</b><p>${ai ? "AI replies are on: it answers within seconds." : "AI replies are off: turn them on from the AI page."}</p></div><a href="/admin/ai" class="${ai ? "live-pill" : "mc-btn"}">${ai ? "▷ Live" : "Turn on"}</a></div>
-${basic("Welcome Message: first impression for a brand-new conversation", "Sent instantly when someone DMs you for the first time and no keyword matched.", bySource("welcome"), "welcome")}
-<div class="row"><div><b>Conversation Starters: questions people can tap before their first DM</b><p>${ice ? esc(ice.split("\n").map((l) => l.split(" > ")[0]).join(" · ")) : "Up to 4 FAQ buttons on the empty chat screen. Not shown on desktop."}</p></div>${
-    who === "admin" || ice ? `<a class="${ice ? "live-pill" : "mc-btn"}" href="/admin/flows/icebreakers">${ice ? "▷ Live" : "Set Up"}</a>` : ""
+  const live = `▷ ${tl("Live")}`;
+  return `<div class="au-h"><h2>${tl("Basic")}</h2></div><div class="card basic">
+<div class="row"><div><b>${tl("Default Reply: the AI setter answers every other DM")}</b><p>${ai ? tl("AI replies are on: it answers within seconds.") : tl("AI replies are off: turn them on from the AI page.")}</p></div><a href="/admin/ai" class="${ai ? "live-pill" : "mc-btn"}">${ai ? live : tl("Turn on")}</a></div>
+${basic(tl("Welcome Message: first impression for a brand-new conversation"), tl("Sent instantly when someone DMs you for the first time and no keyword matched."), bySource("welcome"), "welcome")}
+<div class="row"><div><b>${tl("Conversation Starters: questions people can tap before their first DM")}</b><p>${ice ? esc(ice.split("\n").map((l) => l.split(" > ")[0]).join(" · ")) : tl("Up to 4 FAQ buttons on the empty chat screen. Not shown on desktop.")}</p></div>${
+    who === "admin" || ice ? `<a class="${ice ? "live-pill" : "mc-btn"}" href="/admin/flows/icebreakers">${ice ? live : tl("Set Up")}</a>` : ""
   }</div>
-<div class="row"><div><b>Main Menu: the menu button inside every chat</b><p>${menu ? esc(menu.split("\n").map((l) => l.split(/\s*[>|]\s*/)[0]).join(" · ")) : "Links and shortcuts people can open any time."}</p></div>${
-    who === "admin" || menu ? `<a class="${menu ? "live-pill" : "mc-btn"}" href="/admin/flows/menu">${menu ? "▷ Live" : "Set Up"}</a>` : ""
+<div class="row"><div><b>${tl("Main Menu: the menu button inside every chat")}</b><p>${menu ? esc(menu.split("\n").map((l) => l.split(/\s*[>|]\s*/)[0]).join(" · ")) : tl("Links and shortcuts people can open any time.")}</p></div>${
+    who === "admin" || menu ? `<a class="${menu ? "live-pill" : "mc-btn"}" href="/admin/flows/menu">${menu ? live : tl("Set Up")}</a>` : ""
   }</div>
-${basic("Story Mention Reply: thank people who mention you in their Story", "Say thanks or start a flow when someone tags you.", bySource("mention"), "mention")}
-<div class="row"><div><b>Say hi to new followers</b><p>Instagram's API has no follow event, so this can't be built here. If another tool sends your follow DM, it lands in the Inbox and the conversation carries on from there.</p></div><span class="off-pill">Not available</span></div>
+${basic(tl("Story Mention Reply: thank people who mention you in their Story"), tl("Say thanks or start a flow when someone tags you."), bySource("mention"), "mention")}
+<div class="row"><div><b>${tl("Say hi to new followers")}</b><p>${tl("Instagram's API has no follow event, so this can't be built here. If another tool sends your follow DM, it lands in the Inbox and the conversation carries on from there.")}</p></div><span class="off-pill">${tl("Not available")}</span></div>
 </div>`;
 }
 
@@ -569,14 +600,14 @@ async function trashTab(env: Env, who: Role, label: Map<string, string>, now: nu
   const rows = results
     .map(
       (t) => `<article class="au-row"><span class="cb"></span><div class="nmc"><span class="nm">${badge(t)}<span>${esc(nameOf(t))}</span></span></div>
-<span class="sp"></span><span class="sp"></span><span class="sp"></span><div class="mod">deleted ${ago(t.deleted_at, now)}</div>${
+<span class="sp"></span><span class="sp"></span><span class="sp"></span><div class="mod">${tl("deleted {time}", { time: ago(t.deleted_at, now) })}</div>${
         who === "admin"
-          ? `<details class="au-m"><summary aria-label="More">⋯</summary><div>${menuForm(t.id, "restore", "Restore")}${menuForm(t.id, "purge", "Delete forever", ` onsubmit="return confirm('Delete forever? This can't be undone.')"`, "dz")}</div></details>`
+          ? `<details class="au-m"><summary aria-label="${tl("More")}">⋯</summary><div>${menuForm(t.id, "restore", tl("Restore"))}${menuForm(t.id, "purge", tl("Delete forever"), ` onsubmit="return confirm(${esc(JSON.stringify(tl("Delete forever? This can't be undone.")))})"`, "dz")}</div></details>`
           : "<span></span>"
       }<span class="sp"></span><div class="trg"><span class="ig"></span>${triggerLine(t, label)}</div></article>`,
     )
     .join("");
-  return `<div class="au-h"><h2><a href="/admin/automations">My Automations</a> › Trash</h2></div>${rows || '<div class="au-empty">Trash is empty.</div>'}`;
+  return `<div class="au-h"><h2><a href="/admin/automations">${tl("My Automations")}</a> › ${tl("Trash")}</h2></div>${rows || `<div class="au-empty">${tl("Trash is empty.")}</div>`}`;
 }
 
 // ---------- the editor ----------
@@ -652,7 +683,7 @@ async function editorPage(env: Env, who: Role, t: Trigger & { draft: string | nu
     published: t.draft ? await loadGraph(env.DB, t) : null,
     metrics: await keyMetrics(env, t.id, who),
     stats: await graphStats(env.DB, t.id),
-    media: media.map((m) => ({ id: m.id, label: `${(m.caption ?? "").replace(/\s+/g, " ").slice(0, 50) || "(no caption)"} · ${m.timestamp?.slice(0, 10) ?? ""}` })),
+    media: media.map((m) => ({ id: m.id, label: `${(m.caption ?? "").replace(/\s+/g, " ").slice(0, 50) || tl("(no caption)")} · ${m.timestamp?.slice(0, 10) ?? ""}` })),
     stories: stories.map((s) => ({ id: s.id, at: s.timestamp ?? null, video: s.media_type === "VIDEO", img: s.thumbnail_url ?? s.media_url ?? null })),
     automations: autos.map((a) => ({ id: a.id, name: nameOf(a) })),
     tags: tags.map((r) => r.tag),
@@ -665,18 +696,20 @@ async function editorPage(env: Env, who: Role, t: Trigger & { draft: string | nu
 
 const PROFILE = {
   icebreakers: {
-    title: "Conversation Starters",
+    title: tl("Conversation Starters"),
     key: "ice_breakers",
-    help: `Up to 4 questions shown when someone opens a chat with you for the first time (Instagram app only, not desktop).
-"Question &gt; automation name" runs that automation when tapped; a question without one goes to the AI setter.`,
-    placeholder: "How do I join the community? &gt; join&#10;What do you teach?",
+    help: tl(
+      "Up to 4 questions shown when someone opens a chat with you for the first time (Instagram app only, not desktop).\n\"Question &gt; automation name\" runs that automation when tapped; a question without one goes to the AI setter.",
+    ),
+    placeholder: tl("How do I join the community? &gt; join&#10;What do you teach?"),
   },
   menu: {
-    title: "Main Menu",
+    title: tl("Main Menu"),
     key: "main_menu",
-    help: `The menu button in every chat (Instagram app only). One item per line, 5 max: "Title &gt; automation name" runs it,
-"Title | https://..." opens a link ({{SKOOL_LINK}} works). Shows up after people refresh their inbox.`,
-    placeholder: "Join the community | {{SKOOL_LINK}}&#10;Free AI guide &gt; whop promo",
+    help: tl(
+      "The menu button in every chat (Instagram app only). One item per line, 5 max: \"Title &gt; automation name\" runs it,\n\"Title | https://...\" opens a link ({{SKOOL_LINK}} works). Shows up after people refresh their inbox.",
+    ),
+    placeholder: tl("Join the community | {{SKOOL_LINK}}&#10;Free AI guide &gt; whop promo"),
   },
 } as const;
 
@@ -685,13 +718,13 @@ async function profilePage(env: Env, who: Role, kind: keyof typeof PROFILE, erro
   const p = PROFILE[kind];
   const saved = (await db.getSetting(env.DB, p.key)) ?? "";
   const body = `${CSS}
-<p class="bk"><a href="/admin/automations?tab=basic">‹ Basic Automations</a></p>
+<p class="bk"><a href="/admin/automations?tab=basic">‹ ${tl("Basic Automations")}</a></p>
 <div class="au-h"><h2>${p.title}</h2></div>
 ${error ? `<div class="err">${esc(error)}</div>` : ""}
 <form method="post" action="/admin/flows/${kind}" class="card">
 <p class="note">${p.help}</p>
 <textarea name="lines" rows="5" placeholder="${p.placeholder}"${ro ? " disabled" : ""}>${esc(saved)}</textarea>
-${ro ? "" : `<button>Save to Instagram</button>`}
+${ro ? "" : `<button>${tl("Save to Instagram")}</button>`}
 </form>`;
   return page("Automations", body, who, env);
 }
@@ -715,7 +748,7 @@ const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 
 export async function flowsAdminPost(env: Env, req: Request, path: string, who: Role, now = Date.now()): Promise<Response> {
-  if (who !== "admin") return new Response("not allowed for the reviewer login", { status: 403 });
+  if (who !== "admin") return new Response(tl("not allowed for the reviewer login"), { status: 403 });
   const to = (p: string) => Response.redirect(new URL(p, req.url).toString(), 303);
   const back = () => to(req.headers.get("Referer") ?? "/admin/automations");
   const wantsJson = (req.headers.get("Content-Type") ?? "").includes("json") || (req.headers.get("Accept") ?? "").includes("json");
@@ -724,11 +757,11 @@ export async function flowsAdminPost(env: Env, req: Request, path: string, who: 
     const f = await req.formData();
     const kind = path.endsWith("menu") ? "menu" : "icebreakers";
     const token = await db.getSetting(env.DB, "ig_token");
-    if (!token) return profilePage(env, who, kind, "Instagram isn't connected: open /auth/start first.");
+    if (!token) return profilePage(env, who, kind, tl("Instagram isn't connected: open /auth/start first."));
     try {
       await (kind === "menu" ? saveMenu : saveIceBreakers)(env, token, str(f, "lines"));
     } catch (e) {
-      return profilePage(env, who, kind, `Instagram said no: ${String(e)}`);
+      return profilePage(env, who, kind, tl("Instagram said no: {error}", { error: String(e) }));
     }
     return to("/admin/automations?tab=basic");
   }
@@ -784,7 +817,7 @@ export async function flowsAdminPost(env: Env, req: Request, path: string, who: 
       const g = input?.graph ? sanitize(input.graph, triggerCfg(t)) : await editorGraph(env.DB, t);
       const problems = validate(g);
       const rival = g.trigger.source === "comment" && g.trigger.media_id === NEXT_POST ? await waitingForNextPost(env, id) : null;
-      if (rival) problems.push(`When...: "${nameOf(rival)}" is already waiting for the next post. Only one automation can wait for it at a time.`);
+      if (rival) problems.push(tl("When...: \"{name}\" is already waiting for the next post. Only one automation can wait for it at a time.", { name: nameOf(rival) }));
       const owner = await dmKeywordOwner(env.DB, id, dmWords([g.trigger, ...g.more]));
       if (owner) problems.push(dmClash(owner));
       if (problems.length) return json({ ok: false, problems }, 400);
@@ -841,7 +874,7 @@ export async function flowsAdminPost(env: Env, req: Request, path: string, who: 
         `INSERT INTO triggers (source, keyword, name, dm, media_id, public_reply, enabled, folder, draft, created_at, updated_at)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, 0, ?7, ?8, ?9, ?9) RETURNING id`,
       )
-        .bind(t.source, t.keyword, `${nameOf(t)} (copy)`, t.dm, t.media_id, t.public_reply, t.folder, JSON.stringify(g), now)
+        .bind(t.source, t.keyword, tl("{name} (copy)", { name: nameOf(t) }), t.dm, t.media_id, t.public_reply, t.folder, JSON.stringify(g), now)
         .first<{ id: number }>();
       await env.DB.prepare(`INSERT INTO flow_nodes (trigger_id, id, kind, data, x, y) VALUES (?1, 'trigger', 'trigger', '{}', 0, 0)`).bind(copy!.id).run();
       return back();
@@ -863,7 +896,7 @@ export async function flowsAdminPost(env: Env, req: Request, path: string, who: 
       await env.DB.prepare(`UPDATE triggers SET deleted_at = NULL WHERE id = ?1`).bind(id).run();
       return to("/admin/automations?tab=trash");
     case "purge":
-      if (!t.deleted_at) return new Response("only from Trash", { status: 400 });
+      if (!t.deleted_at) return new Response(tl("only from Trash"), { status: 400 });
       await env.DB.batch([
         env.DB.prepare(`DELETE FROM triggers WHERE id = ?1`).bind(id),
         env.DB.prepare(`DELETE FROM flow_steps WHERE trigger_id = ?1`).bind(id),

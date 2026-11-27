@@ -3,6 +3,7 @@
 
 import { isTest } from "./db";
 import { alert, DB_BLIP, logError } from "./health";
+import { tl } from "./i18n";
 import { recordBot, startCommentFlow } from "./flows";
 import { dmKeywordOwner, dmWords, MAX_TRIGGERS, moreOf, type ExtraTrigger } from "./graph";
 import { recentMedia, replyToComment, type MetaComment } from "./meta";
@@ -302,7 +303,13 @@ export async function tellBacklog(env: Env, token: string | null, now: number, r
       if (DB_BLIP.test(String(e))) return false;
       await db.prepare(`INSERT INTO settings (key, value) VALUES ('backlog_replies_paused_until', ?1) ON CONFLICT (key) DO UPDATE SET value = excluded.value`).bind(String(now + 24 * HOUR)).run();
       await logError(db, "backlog public reply", r.comment_id, e, now);
-      await alert(env, "backlog_replies", "backlog replies stopped", `Instagram refused a public reply, so the catch-up replies are paused for 24h: ${String(e).slice(0, 300)}`, now);
+      await alert(
+        env,
+        "backlog_replies",
+        tl("backlog replies stopped"),
+        tl("Instagram refused a public reply, so the catch-up replies are paused for 24h: {error}", { error: String(e).slice(0, 300) }),
+        now,
+      );
       return false;
     }
     return true;

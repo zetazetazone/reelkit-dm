@@ -3,6 +3,8 @@
 // keeps Instagram's own web-DM look (IG's blue-purple bubbles, the system font). Follows the system theme; My Profile
 // overrides it per browser (localStorage).
 
+import { tl } from "./i18n";
+
 const PATHS: Record<string, string> = {
   dashboard: '<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M8.5 16.5v-4M12 16.5v-9M15.5 16.5v-6"/>',
   inbox: '<path d="M22 3 9.2 10.1"/><path d="M11.7 20.3 22 3H2l7.2 7.1z"/>',
@@ -85,7 +87,7 @@ function setTheme(t){var d=document.documentElement;if(t)d.dataset.theme=t;else 
 document.querySelectorAll("[data-theme-btn]").forEach(function(b){b.setAttribute("aria-pressed",String((b.dataset.themeBtn||"")===(t||"")))})}
 function flipTheme(){var d=document.documentElement;setTheme((d.dataset.theme?d.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches)?"light":"dark")}
 function foldNav(b){var min=document.documentElement.classList.toggle("nav-min");try{localStorage.setItem("nav",min?"min":"max")}catch(e){}
-b.setAttribute("aria-expanded",String(!min));b.setAttribute("aria-label",min?"Expand navigation":"Collapse navigation");b.title=min?"Expand":"Collapse"}
+b.setAttribute("aria-expanded",String(!min));b.setAttribute("aria-label",min?"${tl("Expand navigation")}":"${tl("Collapse navigation")}");b.title=min?"${tl("Expand")}":"${tl("Collapse")}"}
 function info(){var b=document.querySelector(".ib");if(b)b.classList.toggle("swap")}
 function grow(t){t.style.height="auto";t.style.height=Math.min(t.scrollHeight,160)+"px"}
 function fmtTimes(root){var n=new Date();root.querySelectorAll("time[data-t]").forEach(function(el){var d=new Date(+el.dataset.t),o={hour:"numeric",minute:"2-digit"};
@@ -93,7 +95,7 @@ if(d.toDateString()!==n.toDateString()){if(n-d<6*864e5)o.weekday="short";else{o.
 if(el.hasAttribute("data-day"))o=o.weekday?{weekday:"long"}:{month:o.month,day:o.day,year:o.year}}
 el.textContent=d.toLocaleString([],o)})}
 document.addEventListener("DOMContentLoaded",function(){fmtTimes(document);var m=document.querySelector(".msgs");if(m)m.scrollTop=m.scrollHeight;
-var f=document.querySelector(".fold button");if(f&&document.documentElement.classList.contains("nav-min")){f.setAttribute("aria-expanded","false");f.setAttribute("aria-label","Expand navigation");f.title="Expand"}
+var f=document.querySelector(".fold button");if(f&&document.documentElement.classList.contains("nav-min")){f.setAttribute("aria-expanded","false");f.setAttribute("aria-label","${tl("Expand navigation")}");f.title="${tl("Expand")}"}
 var th="";try{th=localStorage.getItem("theme")||""}catch(e){}document.querySelectorAll("[data-theme-btn]").forEach(function(b){b.setAttribute("aria-pressed",String((b.dataset.themeBtn||"")===th))})})</script>
 <style>
 :root{${LIGHT}}

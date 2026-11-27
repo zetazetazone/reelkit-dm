@@ -6,6 +6,7 @@
 import { handleComment, NEXT_POST } from "./comments";
 import * as db from "./db";
 import { alert } from "./health";
+import { tl } from "./i18n";
 import { graph } from "./meta";
 import type { Env } from "./setter";
 
@@ -70,6 +71,12 @@ export async function syncComments(env: Env, now: number): Promise<number> {
   }
   await db.setSetting(env.DB, "comments_watermark", String(newest));
   if (handled) console.log(`comment sync: ${handled} comments the webhook missed`);
-  if (handled >= 3) await alert(env, "missed-comments", `webhook missed ${handled} comments`, "The backfill caught and answered them, but Instagram's comment webhook is dropping events. Check the Meta app's webhook.", now);
+  if (handled >= 3) await alert(
+      env,
+      "missed-comments",
+      tl("webhook missed {n} comments", { n: handled }),
+      tl("The backfill caught and answered them, but Instagram's comment webhook is dropping events. Check the Meta app's webhook."),
+      now,
+    );
   return handled;
 }

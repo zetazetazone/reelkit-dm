@@ -4,6 +4,7 @@
 import { automationsBody } from "./admin_flows";
 import * as db from "./db";
 import { fetchAccount, recentMedia, type Media } from "./meta";
+import { LANGUAGE, tl } from "./i18n";
 import { hasSession } from "./session";
 import type { Env } from "./setter";
 import { HEAD, icon, LOGO, WORDMARK } from "./theme";
@@ -35,14 +36,23 @@ export function splitBubbles(text: string): string[] {
 export type Section = "Dashboard" | "Contacts" | "Automations" | "AI" | "Inbox" | "Settings" | "Profile" | "Help";
 // The sidebar, top to bottom. [section, label, href, icon]
 const NAV: [Section, string, string, string][] = [
-  ["Dashboard", "Home", "/admin/dashboard", "home"],
-  ["Contacts", "Contacts", "/admin/contacts", "user"],
-  ["Automations", "Automation", "/admin/automations", "automations"],
-  ["AI", "AI", "/admin/ai", "sparkles"],
-  ["Inbox", "Inbox", "/admin/inbox", "chat"],
-  ["Settings", "Settings", "/admin/settings", "settings"],
+  ["Dashboard", tl("Home"), "/admin/dashboard", "home"],
+  ["Contacts", tl("Contacts"), "/admin/contacts", "user"],
+  ["Automations", tl("Automation"), "/admin/automations", "automations"],
+  ["AI", tl("AI"), "/admin/ai", "sparkles"],
+  ["Inbox", tl("Inbox"), "/admin/inbox", "chat"],
+  ["Settings", tl("Settings"), "/admin/settings", "settings"],
 ];
-const TITLE: Record<Section, string> = { Dashboard: "Home", Contacts: "Contacts", Automations: "Automation", AI: "AI", Inbox: "Inbox", Settings: "Settings", Profile: "My Profile", Help: "Help" };
+const TITLE: Record<Section, string> = {
+  Dashboard: tl("Home"),
+  Contacts: tl("Contacts"),
+  Automations: tl("Automation"),
+  AI: tl("AI"),
+  Inbox: tl("Inbox"),
+  Settings: tl("Settings"),
+  Profile: tl("My Profile"),
+  Help: tl("Help"),
+};
 
 // The connected Instagram account, for the sidebar and My Profile. Asked from Instagram at most every 6 hours (setting
 // `ig_profile`); a failed read keeps the last answer, so no page ever waits on or breaks over it.
@@ -93,25 +103,35 @@ export async function page(active: Section, body: string, who: Role, env: Env, o
     .join("");
   const who2 = acct?.username
     ? `<a class="who" href="/admin/profile" title="@${esc(acct.username)}">${meAvatar(acct)}<span class="l">${esc(acct.name || acct.username)}<small>@${esc(acct.username)}</small></span></a>`
-    : `<a class="who" href="${who === "admin" ? "/auth/start" : "/admin/profile"}">${meAvatar(null)}<span class="l">${who === "admin" ? "Connect Instagram" : "Reelkit DM"}</span></a>`;
+    : `<a class="who" href="${who === "admin" ? "/auth/start" : "/admin/profile"}">${meAvatar(null)}<span class="l">${who === "admin" ? tl("Connect Instagram") : "Reelkit DM"}</span></a>`;
   const key = active.toLowerCase();
   const title = opts.title ?? TITLE[active];
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  const html = `<!doctype html><html lang="${LANGUAGE}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(title)} · Reelkit DM</title>${HEAD}</head><body class="p-${key}">
-<aside class="side" aria-label="Main navigation"><a class="brand" href="/admin/dashboard"><span class="logo" aria-hidden="true">${LOGO}</span><span class="l">${WORDMARK}<small>DM</small></span></a>
+<aside class="side" aria-label="${tl("Main navigation")}"><a class="brand" href="/admin/dashboard"><span class="logo" aria-hidden="true">${LOGO}</span><span class="l">${WORDMARK}<small>DM</small></span></a>
 ${who2}
 <nav>${nav}</nav><div class="gap"></div>
-<div class="fold"><button type="button" onclick="foldNav(this)" aria-label="Collapse navigation" aria-expanded="true" title="Collapse">${icon("fold", 20, 1.8)}</button></div>
-<div class="foot"><a class="nv${active === "Profile" ? " on" : ""}" href="/admin/profile" title="My Profile">${meAvatar(acct)}<span class="l">My Profile</span></a>
-<button type="button" class="nv" onclick="flipTheme()" title="Switch between light and dark" aria-label="Switch between light and dark"><span class="th-d">${icon("moon", 24, 1.7)}<span class="l">Dark mode</span></span><span class="th-l">${icon("sun", 24, 1.7)}<span class="l">Light mode</span></span></button></div></aside>
-<main class="m-${key}"><header class="tb"><h1>${esc(title)}</h1><div class="tb-r">${opts.actions ?? ""}<a class="me" href="/admin/profile" aria-label="My Profile">${meAvatar(acct)}</a></div></header>
+<div class="fold"><button type="button" onclick="foldNav(this)" aria-label="${tl("Collapse navigation")}" aria-expanded="true" title="${tl("Collapse")}">${icon("fold", 20, 1.8)}</button></div>
+<div class="foot"><a class="nv${active === "Profile" ? " on" : ""}" href="/admin/profile" title="${tl("My Profile")}">${meAvatar(acct)}<span class="l">${tl("My Profile")}</span></a>
+<button type="button" class="nv" onclick="flipTheme()" title="${tl("Switch between light and dark")}" aria-label="${tl("Switch between light and dark")}"><span class="th-d">${icon("moon", 24, 1.7)}<span class="l">${tl("Dark mode")}</span></span><span class="th-l">${icon("sun", 24, 1.7)}<span class="l">${tl("Light mode")}</span></span></button></div></aside>
+<main class="m-${key}"><header class="tb"><h1>${esc(title)}</h1><div class="tb-r">${opts.actions ?? ""}<a class="me" href="/admin/profile" aria-label="${tl("My Profile")}">${meAvatar(acct)}</a></div></header>
 <div class="wrap">
 ${body}
 </div></main></body></html>`;
   return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
 }
 
-const mediaLabel = (m: Media) => `${(m.caption ?? "").replace(/\s+/g, " ").slice(0, 60) || "(no caption)"} · ${m.timestamp?.slice(0, 10) ?? ""}`;
+const mediaLabel = (m: Media) => `${(m.caption ?? "").replace(/\s+/g, " ").slice(0, 60) || tl("(no caption)")} · ${m.timestamp?.slice(0, 10) ?? ""}`;
+
+// A comment's status (a database value) as the console shows it; the CSS class keeps the raw value.
+const COMMENT_STATUS: Record<string, string> = {
+  new: tl("new"),
+  queued: tl("queued"),
+  failed: tl("failed"),
+  ignored: tl("ignored"),
+  repeat: tl("repeat"),
+  expired: tl("expired"),
+};
 
 export async function automationsPage(env: Env, req: Request, who: Role): Promise<Response> {
   const token = await db.getSetting(env.DB, "ig_token");
@@ -124,17 +144,17 @@ export async function automationsPage(env: Env, req: Request, who: Role): Promis
 
   const feed = comments
     .map(
-      (c) => `<div class="row"><div>${esc(c.username ? `@${c.username}` : "someone")}: ${esc(c.text)}${c.error ? `<div class="note">${esc(c.error)}</div>` : ""}</div>
-        <span class="st ${esc(c.status)}">${esc(c.status === "sent" ? `DM sent (${c.keyword ?? ""})` : c.status)}</span></div>`,
+      (c) => `<div class="row"><div>${esc(c.username ? `@${c.username}` : tl("someone"))}: ${esc(c.text)}${c.error ? `<div class="note">${esc(c.error)}</div>` : ""}</div>
+        <span class="st ${esc(c.status)}">${esc(c.status === "sent" ? tl("DM sent ({keyword})", { keyword: c.keyword ?? "" }) : (COMMENT_STATUS[c.status] ?? c.status))}</span></div>`,
     )
     .join("");
-  return page("Automations", await automationsBody(env, req, who, label, Date.now(), `<div class="card"><b>Recent comments</b>${feed || '<p class="note">No comments yet.</p>'}</div>`), who, env);
+  return page("Automations", await automationsBody(env, req, who, label, Date.now(), `<div class="card"><b>${tl("Recent comments")}</b>${feed || `<p class="note">${tl("No comments yet.")}</p>`}</div>`), who, env);
 }
 
 export async function handleAdminPost(env: Env, req: Request, path: string, who: Role = "admin"): Promise<Response> {
   const back = Response.redirect(new URL(req.headers.get("Referer") ?? "/admin/inbox", req.url).toString(), 303);
   const toAutomations = Response.redirect(new URL("/admin/automations", req.url).toString(), 303);
-  const forbidden = new Response("not allowed for the reviewer login", { status: 403 });
+  const forbidden = new Response(tl("not allowed for the reviewer login"), { status: 403 });
   const testLead = async (id: string) => Boolean((await db.getLead(env.DB, id))?.test);
   if (who === "review" && path.startsWith("/admin/triggers")) return forbidden;
   if (path === "/admin/triggers") {

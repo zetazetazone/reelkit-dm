@@ -4,6 +4,7 @@
 
 import { ORIGIN } from "./brand";
 import * as db from "./db";
+import { tl } from "./i18n";
 import type { Env } from "./setter";
 
 const MIN = 60_000;
@@ -14,6 +15,9 @@ const CRON_STRIKES = 5;
 const WAITING_MS = 30 * MIN; // a lead who spoke last this long ago with no draft: the AI isn't answering
 const KEEP_ERRORS_MS = 30 * DAY;
 
+// HTTP headers carry ASCII only: a title with accents (Spanish) goes as an RFC 2047 encoded word, which ntfy decodes.
+const header = (v: string) => (/^[\x20-\x7e]*$/.test(v) ? v : `=?UTF-8?B?${btoa(String.fromCharCode(...new TextEncoder().encode(v)))}?=`);
+
 export async function alert(env: Env, kind: string, title: string, body: string, now: number, every = HOUR): Promise<boolean> {
   if (!env.ALERT_TOPIC) return false;
   const last = Number((await db.getSetting(env.DB, `alert_at:${kind}`)) ?? 0);
@@ -21,7 +25,7 @@ export async function alert(env: Env, kind: string, title: string, body: string,
   await db.setSetting(env.DB, `alert_at:${kind}`, String(now));
   const res = await fetch(`https://ntfy.sh/${env.ALERT_TOPIC}`, {
     method: "POST",
-    headers: { Title: `Reelkit DM: ${title}`, Tags: "warning", Click: `${ORIGIN}/admin/dashboard` },
+    headers: { Title: header(`Reelkit DM: ${title}`), Tags: "warning", Click: `${ORIGIN}/admin/dashboard` },
     body: body.slice(0, 900),
   }).catch(() => null);
   return Boolean(res?.ok);
@@ -54,8 +58,46 @@ const notComment = (f: string) =>
     OR EXISTS (SELECT 1 FROM flow_sends s WHERE s.status = 'sent' AND s.trigger_id = ${f}.trigger_id AND s.subscriber_id = ${f}.subscriber_id AND s.id < ${f}.id))`;
 
 const WAITING = "comment DM waiting to retry";
+
+// A problem kind or cron step name (a stored value, compared in code) as the console and the alerts show it.
+const KIND_LABEL: Record<string, string> = {
+  "comment DM": tl("comment DM"),
+  [WAITING]: tl("comment DM waiting to retry"),
+  "flow message": tl("flow message"),
+  "AI reply send": tl("AI reply send"),
+  "AI draft": tl("AI draft"),
+  "AI follow-up": tl("AI follow-up"),
+  "DM sync": tl("DM sync"),
+  "auto DM trigger": tl("auto DM trigger"),
+  "backlog public reply": tl("backlog public reply"),
+  broadcast: tl("broadcast"),
+  "fast reply": tl("fast reply"),
+  "flow run": tl("flow run"),
+  "next post lock": tl("next post lock"),
+  profiles: tl("profiles"),
+  "public reply": tl("public reply"),
+  "refused comment reply": tl("refused comment reply"),
+  request: tl("request"),
+  "send job": tl("send job"),
+  "token refresh": tl("token refresh"),
+  setter: tl("setter"),
+  "flow delays": tl("flow delays"),
+  resume: tl("resume"),
+  broadcasts: tl("broadcasts"),
+  "skool joins": tl("skool joins"),
+  "skool roster": tl("skool roster"),
+  "skool facts": tl("skool facts"),
+  learn: tl("learn"),
+  "funnel moves": tl("funnel moves"),
+  "comment queue": tl("comment queue"),
+  "comment backfill": tl("comment backfill"),
+  "backlog replies": tl("backlog replies"),
+  "next post": tl("next post"),
+  health: tl("health"),
+};
+export const kindLabel = (kind: string) => KIND_LABEL[kind] ?? kind;
 // Instagram's wording when it's refusing new conversations (see comments.ts): reads as broken, so say what it means.
-const CAPPED = "Instagram is limiting new conversations for now. These retry by themselves once it eases off, and each commenter gets a public reply asking them to DM the keyword.";
+const CAPPED = tl("Instagram is limiting new conversations for now. These retry by themselves once it eases off, and each commenter gets a public reply asking them to DM the keyword.");
 
 export async function recentProblems(d1: D1Database, since: number): Promise<Problem[]> {
   const { results } = await d1
@@ -106,7 +148,7 @@ export async function cronStep(env: Env, name: string, now: number, run: () => P
     console.error(`${name}:`, e);
     const n = Number((await db.getSetting(env.DB, `cron_fail:${name}`)) ?? 0) + 1;
     await db.setSetting(env.DB, `cron_fail:${name}`, String(n));
-    if (n >= CRON_STRIKES) await alert(env, `cron:${name}`, `${name} keeps failing`, `${n} runs in a row. Last error: ${String(e)}`, now);
+    if (n >= CRON_STRIKES) await alert(env, `cron:${name}`, tl("{name} keeps failing", { name: kindLabel(name) }), tl("{n} runs in a row. Last error: {error}", { n, error: String(e) }), now);
   }
 }
 
@@ -123,17 +165,17 @@ export async function checkHealth(env: Env, now: number): Promise<void> {
     .bind(since)
     .first<{ n: number; comment_error: string | null; draft_error: string | null }>();
   if ((failed?.n ?? 0) >= 3) {
-    await alert(env, "sends", `${failed!.n} sends failed in 15 min`, `Last error: ${failed!.comment_error ?? failed!.draft_error ?? "see the console"}`, now);
+    await alert(env, "sends", tl("{n} sends failed in 15 min", { n: failed!.n }), tl("Last error: {error}", { error: failed!.comment_error ?? failed!.draft_error ?? tl("see the console") }), now);
   }
 
   const queue = await env.DB.prepare(`SELECT COUNT(*) n, MIN(created_at) oldest FROM comments WHERE status = 'queued'`).first<{ n: number; oldest: number | null }>();
   if (queue && (queue.n > 50 || (queue.oldest && now - queue.oldest > 30 * MIN))) {
-    await alert(env, "queue", `${queue.n} comment DMs waiting`, `Instagram's 750/hour private-reply cap or errors are holding them; the oldest has waited ${Math.round((now - (queue.oldest ?? now)) / MIN)} min. They keep retrying for 7 days.`, now);
+    await alert(env, "queue", tl("{n} comment DMs waiting", { n: queue.n }), tl("Instagram's 750/hour private-reply cap or errors are holding them; the oldest has waited {min} min. They keep retrying for 7 days.", { min: Math.round((now - (queue.oldest ?? now)) / MIN) }), now);
   }
 
   const heard = Number((await db.getSetting(env.DB, "webhook_at")) ?? 0);
   if (heard && now - heard > QUIET_MS) {
-    await alert(env, "webhook", "Instagram webhook is quiet", `Nothing from Instagram for ${Math.round((now - heard) / MIN)} min. The DM and comment backfills keep catching up, but check the Meta app's webhook subscription.`, now);
+    await alert(env, "webhook", tl("Instagram webhook is quiet"), tl("Nothing from Instagram for {min} min. The DM and comment backfills keep catching up, but check the Meta app's webhook subscription.", { min: Math.round((now - heard) / MIN) }), now);
   }
 
   // Failures that leave no send row (public replies, AI drafts, button taps, flow runs, token refresh): 3 of a kind in 15 min.
@@ -143,13 +185,13 @@ export async function checkHealth(env: Env, now: number): Promise<void> {
   )
     .bind(since)
     .all<{ kind: string; n: number; detail: string }>();
-  for (const k of kinds) await alert(env, `errors:${k.kind}`, `${k.kind} failing (${k.n} in 15 min)`, `Last error: ${k.detail}`, now);
+  for (const k of kinds) await alert(env, `errors:${k.kind}`, tl("{kind} failing ({n} in 15 min)", { kind: kindLabel(k.kind), n: k.n }), tl("Last error: {error}", { error: k.detail }), now);
 
   // The AI on (master switch or a thread switched on by hand) and not drafting is a fault. The AI being off is the owner's
   // choice (off until further notice since 2026-11-19), so that only shows on the Dashboard's Problems card, no alert.
   const waiting = await waitingLeads(env, now);
   if (waiting.broken) {
-    await alert(env, "unanswered", `${waiting.broken} leads waiting on the AI`, `They wrote 30+ min ago, the AI is on for them, and no reply was drafted. See Problems on the Dashboard.`, now);
+    await alert(env, "unanswered", tl("{n} leads waiting on the AI", { n: waiting.broken }), tl("They wrote 30+ min ago, the AI is on for them, and no reply was drafted. See Problems on the Dashboard."), now);
   }
 
   // Automations stuck mid-flow: a smart delay that never ran, a message that never settled.
@@ -160,7 +202,7 @@ export async function checkHealth(env: Env, now: number): Promise<void> {
     .bind(now - 10 * MIN)
     .first<{ overdue: number; sending: number }>();
   if ((flows?.overdue ?? 0) + (flows?.sending ?? 0) > 0) {
-    await alert(env, "flows", "Automations stuck", `${flows!.overdue} smart delays overdue, ${flows!.sending} flow messages stuck sending for 10+ min.`, now);
+    await alert(env, "flows", tl("Automations stuck"), tl("{overdue} smart delays overdue, {sending} flow messages stuck sending for 10+ min.", { overdue: flows!.overdue, sending: flows!.sending }), now);
   }
 
   await env.DB.prepare(`DELETE FROM errors WHERE created_at < ?1`).bind(now - KEEP_ERRORS_MS).run();

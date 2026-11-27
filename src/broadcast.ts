@@ -18,6 +18,7 @@ import * as db from "./db";
 import { startFlow } from "./flows";
 import { alert, logError } from "./health";
 import type { Env } from "./setter";
+import { tl } from "./i18n";
 
 export interface Broadcast {
   from?: number[] | "any";
@@ -72,7 +73,7 @@ function patch(d: D1Database, id: number, fields: Record<string, string | number
 
 async function stop(env: Env, id: number, status: "paused" | "done", note: string, now: number) {
   await patch(env.DB, id, { status, note });
-  await alert(env, `broadcast:${id}`, `broadcast #${id} ${status}`, note, now, 0);
+  await alert(env, `broadcast:${id}`, status === "done" ? tl("broadcast #{id} done", { id }) : tl("broadcast #{id} paused", { id }), note, now, 0);
 }
 
 export async function runBroadcasts(env: Env, now: number): Promise<void> {
@@ -89,7 +90,7 @@ export async function runBroadcasts(env: Env, now: number): Promise<void> {
 
     const ran = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM flow_starts WHERE trigger_id = ?1`).bind(id).first<{ n: number }>())?.n ?? 0;
     if (ran >= b.cap) {
-      await stop(env, id, "paused", `reached its cap of ${b.cap} (${left} more inside the window right now)`, now);
+      await stop(env, id, "paused", tl("reached its cap of {cap} ({n} more inside the window right now)", { cap: b.cap, n: left }), now);
       continue;
     }
     const n = Math.max(0, Math.min(b.per_min, MAX_PER_MIN, b.cap - ran));
@@ -98,7 +99,7 @@ export async function runBroadcasts(env: Env, now: number): Promise<void> {
       .all<{ subscriber_id: string }>();
     if (!picks.length) {
       const idle = (b.idle ?? 0) + 1;
-      if (idle >= IDLE_DONE) await stop(env, id, "done", `nobody left inside the window (${ran} sent)`, now);
+      if (idle >= IDLE_DONE) await stop(env, id, "done", tl("nobody left inside the window ({n} sent)", { n: ran }), now);
       else await patch(env.DB, id, { idle });
       continue;
     }
@@ -112,11 +113,11 @@ export async function runBroadcasts(env: Env, now: number): Promise<void> {
         failed++;
         await logError(env.DB, "broadcast", `#${id} ${subscriber_id}`, e, now);
         if (LIMITED.test(String(e))) {
-          await stop(env, id, "paused", `Instagram refused a send, so it stopped: ${String(e).slice(0, 300)}`, now);
+          await stop(env, id, "paused", tl("Instagram refused a send, so it stopped: {error}", { error: String(e).slice(0, 300) }), now);
           break;
         }
       }
     }
-    if (failed >= 3 && failed * 2 >= picks.length) await stop(env, id, "paused", `${failed} of ${picks.length} sends failed in one minute (see Problems)`, now);
+    if (failed >= 3 && failed * 2 >= picks.length) await stop(env, id, "paused", tl("{n} of {total} sends failed in one minute (see Problems)", { n: failed, total: picks.length }), now);
   }
 }

@@ -9,14 +9,22 @@ import { esc, page, type Role } from "./admin";
 import { barRow, CHART_JS, lineChart } from "./charts";
 import { agoLong, RANGE_LABEL, RANGES, type Range } from "./dashboard";
 import * as db from "./db";
-import { recentProblems } from "./health";
+import { kindLabel, recentProblems } from "./health";
+import { LOCALE, tl } from "./i18n";
 import type { Env } from "./setter";
 import { icon } from "./theme";
 
 const DAY = 24 * 60 * 60 * 1000;
 const SCOPE = `(?2 = 'admin' OR l.test = 1) AND l.members IS NULL`; // group chats aren't contacts
 const NOT_TAP = `m.text NOT LIKE '[tapped]%'`; // a button tap lands as a lead message; it isn't one
-const SOURCE: Record<string, string> = { comment: "Comment keyword", dm: "DM keyword", story: "Story reply", mention: "Story mention", welcome: "Welcome message", none: "Started by another automation" };
+const SOURCE: Record<string, string> = {
+  comment: tl("Comment keyword"),
+  dm: tl("DM keyword"),
+  story: tl("Story reply"),
+  mention: tl("Story mention"),
+  welcome: tl("Welcome message"),
+  none: tl("Started by another automation"),
+};
 
 interface Inbound {
   msgs: number;
@@ -49,19 +57,19 @@ export function homeWindow(range: Range, now: number, tzMin: number): HomeWindow
   return { since, prev: since - days * DAY, days, today, off };
 }
 
-const num = (n: number) => n.toLocaleString("en-US");
+const num = (n: number) => n.toLocaleString(LOCALE);
 const rate = (part: number, whole: number) => (whole ? (100 * part) / whole : null);
-const pct = (v: number | null) => (v === null ? "–" : `${Math.round(v * 10) / 10}%`);
+const pct = (v: number | null) => (v === null ? "–" : `${(Math.round(v * 10) / 10).toLocaleString(LOCALE)}%`);
 
 // "+12%", colored by direction, against the same number of days just before (the line above the tiles says so once).
 // Rates compare in points. No prior range (all time) = the range's name.
 function delta(cur: number | null, prev: number | null | undefined, kind: "count" | "pts", w: HomeWindow, label: string): string {
   if (w.days === null || prev === undefined) return `<small>${label}</small>`;
-  if (cur === null || prev === null) return `<small>No earlier data</small>`;
-  if (kind === "count" && !prev) return cur ? `<small class="up">${icon("up", 12, 2.4)}Up from 0</small>` : `<small>No change</small>`;
+  if (cur === null || prev === null) return `<small>${tl("No earlier data")}</small>`;
+  if (kind === "count" && !prev) return cur ? `<small class="up">${icon("up", 12, 2.4)}${tl("Up from 0")}</small>` : `<small>${tl("No change")}</small>`;
   const d = kind === "pts" ? Math.round((cur - prev) * 10) / 10 : Math.round((100 * (cur - prev)) / prev);
-  if (!d) return `<small>No change</small>`;
-  return `<small class="${d > 0 ? "up" : "down"}">${icon(d > 0 ? "up" : "down", 12, 2.4)}${d > 0 ? "+" : ""}${d}${kind === "pts" ? " pts" : "%"}</small>`;
+  if (!d) return `<small>${tl("No change")}</small>`;
+  return `<small class="${d > 0 ? "up" : "down"}">${icon(d > 0 ? "up" : "down", 12, 2.4)}${d > 0 ? "+" : ""}${kind === "pts" ? tl("{d} pts", { d: d.toLocaleString(LOCALE) }) : `${d}%`}</small>`;
 }
 
 export async function homePage(env: Env, who: Role, range: Range, now: number, tzMin = 0): Promise<Response> {
@@ -118,8 +126,8 @@ export async function homePage(env: Env, who: Role, range: Range, now: number, t
     const i = Math.floor((r.d - first) / size);
     if (i >= 0 && i < buckets) (r.role === "lead" ? got : sent)[i] += r.n;
   }
-  const dayLabel = (d: number) => new Date(d * DAY).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-  const labels = got.map((_, i) => (weekly ? `Week of ${dayLabel(first + i * size)}` : dayLabel(first + i)));
+  const dayLabel = (d: number) => new Date(d * DAY).toLocaleDateString(LOCALE, { month: "short", day: "numeric", timeZone: "UTC" });
+  const labels = got.map((_, i) => (weekly ? tl("Week of {date}", { date: dayLabel(first + i * size) }) : dayLabel(first + i)));
   const sentTotal = sent.reduce((a, b) => a + b, 0);
 
   // The automations that reached the most people in the range.
@@ -166,81 +174,84 @@ export async function homePage(env: Env, who: Role, range: Range, now: number, t
   const replyNow = rate(reachNow.replied, reachNow.people);
   const ctrNow = rate(reachNow.tapped, reachNow.people);
   const kpis = [
-    stat("Messages received", num(inNow.msgs), delta(inNow.msgs, inPrev?.msgs, "count", w, label)),
-    stat("People who messaged", num(inNow.people), delta(inNow.people, inPrev?.people, "count", w, label)),
-    stat("New contacts", num(newNow), delta(newNow, newPrev ?? undefined, "count", w, label)),
-    stat("Automation reach", num(reachNow.people), delta(reachNow.people, reachPrev?.people, "count", w, label)),
-    stat("Reply rate", pct(replyNow), delta(replyNow, reachPrev ? rate(reachPrev.replied, reachPrev.people) : undefined, "pts", w, label)),
-    stat("Click-through rate", pct(ctrNow), delta(ctrNow, reachPrev ? rate(reachPrev.tapped, reachPrev.people) : undefined, "pts", w, label)),
+    stat(tl("Messages received"), num(inNow.msgs), delta(inNow.msgs, inPrev?.msgs, "count", w, label)),
+    stat(tl("People who messaged"), num(inNow.people), delta(inNow.people, inPrev?.people, "count", w, label)),
+    stat(tl("New contacts"), num(newNow), delta(newNow, newPrev ?? undefined, "count", w, label)),
+    stat(tl("Automation reach"), num(reachNow.people), delta(reachNow.people, reachPrev?.people, "count", w, label)),
+    stat(tl("Reply rate"), pct(replyNow), delta(replyNow, reachPrev ? rate(reachPrev.replied, reachPrev.people) : undefined, "pts", w, label)),
+    stat(tl("Click-through rate"), pct(ctrNow), delta(ctrNow, reachPrev ? rate(reachPrev.tapped, reachPrev.people) : undefined, "pts", w, label)),
   ].join("");
 
+  const chartVars = { range: label.toLowerCase(), received: num(inNow.msgs), sent: num(sentTotal) };
   const chart = lineChart(
     [
-      { name: "Received", color: "var(--pri)", values: got, fill: true },
-      { name: "Sent", color: "var(--series2)", values: sent },
+      { name: tl("Received"), color: "var(--pri)", values: got, fill: true },
+      { name: tl("Sent"), color: "var(--series2)", values: sent },
     ],
     labels,
     {
-      label: `Messages per ${weekly ? "week" : "day"}, ${label.toLowerCase()}: ${num(inNow.msgs)} received, ${num(sentTotal)} sent`,
-      empty: "No messages in this range yet. They show up here as soon as someone DMs you.",
+      label: weekly ? tl("Messages per week, {range}: {received} received, {sent} sent", chartVars) : tl("Messages per day, {range}: {received} received, {sent} sent", chartVars),
+      empty: tl("No messages in this range yet. They show up here as soon as someone DMs you."),
     },
   );
 
   const share = (n: number) => (reachNow.people ? n / reachNow.people : null);
   const funnel = reachNow.people
     ? [
-        barRow("Got an automation DM", reachNow.people, 1),
-        barRow("Opened it", reachNow.opened, share(reachNow.opened), "at least"),
-        barRow("Tapped a button", reachNow.tapped, share(reachNow.tapped)),
+        barRow(tl("Got an automation DM"), reachNow.people, 1),
+        barRow(tl("Opened it"), reachNow.opened, share(reachNow.opened), tl("at least")),
+        barRow(tl("Tapped a button"), reachNow.tapped, share(reachNow.tapped)),
         // Only link buttons go through our redirect; a link typed into the message text can't be counted.
-        reachNow.hadLink ? barRow("Opened a link button", reachNow.linked, reachNow.linked / reachNow.hadLink, `of ${num(reachNow.hadLink)} who got one`) : "",
-        barRow("Replied", reachNow.replied, share(reachNow.replied)),
-        reachNow.hadLink ? "" : `<p class="foot-note">Link opens aren't shown: no link buttons went out. A link typed into a message can't be counted, a link button can.</p>`,
+        reachNow.hadLink ? barRow(tl("Opened a link button"), reachNow.linked, reachNow.linked / reachNow.hadLink, tl("of {n} who got one", { n: num(reachNow.hadLink) })) : "",
+        barRow(tl("Replied"), reachNow.replied, share(reachNow.replied)),
+        reachNow.hadLink ? "" : `<p class="foot-note">${tl("Link opens aren't shown: no link buttons went out. A link typed into a message can't be counted, a link button can.")}</p>`,
       ].join("")
-    : `<p class="none">No automation DMs went out in this range.${who === "admin" ? ` <a href="/admin/automations">Set up an automation</a> and its numbers land here.` : ""}</p>`;
+    : `<p class="none">${tl("No automation DMs went out in this range.")}${who === "admin" ? ` ${tl("<a href=\"/admin/automations\">Set up an automation</a> and its numbers land here.")}` : ""}</p>`;
 
   const topRows = top
     .map((r) => {
       const t = byId.get(r.id);
-      const name = t ? t.name || t.keyword : `Automation ${r.id}`;
-      const state = !t || t.deleted_at ? "In Trash" : t.enabled ? "Live" : "Off";
+      const name = t ? t.name || t.keyword : tl("Automation {id}", { id: r.id });
+      const state = !t || t.deleted_at ? tl("In Trash") : t.enabled ? tl("Live") : tl("Off");
       return `<tr><td><a class="nm" href="/admin/flows/${r.id}">${esc(name)}</a><small>${esc(t ? (SOURCE[t.source] ?? t.source) : "")}${t?.keyword && t.keyword !== "*" && t.source !== "none" ? ` · ${esc(t.keyword)}` : ""} · ${state}</small></td>
 <td class="r">${num(r.people)}</td><td class="r wide">${pct(rate(r.opened, r.people))}</td><td class="r wide">${num(r.tapped)}</td><td class="r">${pct(rate(r.tapped, r.people))}</td></tr>`;
     })
     .join("");
   const topTable = top.length
-    ? `<table class="tbl"><thead><tr><th>Automation</th><th class="r">People</th><th class="r wide">Opened</th><th class="r wide">Clicked</th><th class="r">CTR</th></tr></thead><tbody>${topRows}</tbody></table>`
-    : `<p class="none">Nothing ran in this range. Once an automation sends its first DM, it's ranked here by how many people it reached.</p>`;
+    ? `<table class="tbl"><thead><tr><th>${tl("Automation")}</th><th class="r">${tl("People")}</th><th class="r wide">${tl("Opened")}</th><th class="r wide">${tl("Clicked")}</th><th class="r">${tl("CTR")}</th></tr></thead><tbody>${topRows}</tbody></table>`
+    : `<p class="none">${tl("Nothing ran in this range. Once an automation sends its first DM, it's ranked here by how many people it reached.")}</p>`;
 
   const startRows = starts.map((s) => barRow(SOURCE[s.source] ?? s.source, s.n, startTotal ? s.n / startTotal : null, "", true)).join("");
   const commentLine = comments.total
-    ? `<p class="foot-note">${num(comments.total)} comments read · ${num(comments.sent ?? 0)} got a DM${comments.queued ? ` · ${num(comments.queued)} waiting to send` : ""}${
-        comments.failed ? ` · ${num(comments.failed)} failed` : ""
-      }</p>`
+    ? `<p class="foot-note">${tl("{n} comments read", { n: num(comments.total) })} · ${tl("{n} got a DM", { n: num(comments.sent ?? 0) })}${
+        comments.queued ? ` · ${tl("{n} waiting to send", { n: num(comments.queued) })}` : ""
+      }${comments.failed ? ` · ${tl("{n} failed", { n: num(comments.failed) })}` : ""}</p>`
     : "";
 
   const problemsCard = problems.length
-    ? `<div class="card"><div class="ph"><div><h2>Delivery problems</h2><p>What failed to send in the last 24 hours. Your phone gets an alert when one keeps happening.</p></div></div>
-${problems.map((p) => `<div class="row"><span><b>${esc(p.kind)} ×${p.n}</b><br><small>${esc((p.detail ?? "").split("\n")[0].slice(0, 200))}</small></span><span class="st">${agoLong(now - p.last_at)}</span></div>`).join("")}</div>`
+    ? `<div class="card"><div class="ph"><div><h2>${tl("Delivery problems")}</h2><p>${tl("What failed to send in the last 24 hours. Your phone gets an alert when one keeps happening.")}</p></div></div>
+${problems.map((p) => `<div class="row"><span><b>${esc(kindLabel(p.kind))} ×${p.n}</b><br><small>${esc((p.detail ?? "").split("\n")[0].slice(0, 200))}</small></span><span class="st">${agoLong(now - p.last_at)}</span></div>`).join("")}</div>`
     : "";
 
   const ranges = (Object.keys(RANGES) as Range[])
-    .map((r) => `<a href="?range=${r}"${r === range ? ' class="on" aria-current="true"' : ""} aria-label="${RANGE_LABEL[r]}"><span class="w">${r === "all" ? "All time" : r.replace("d", " days")}</span><span class="n">${r === "all" ? "All" : r}</span></a>`)
+    .map((r) => `<a href="?range=${r}"${r === range ? ' class="on" aria-current="true"' : ""} aria-label="${RANGE_LABEL[r]}"><span class="w">${r === "all" ? tl("All time") : tl("{n} days", { n: r.replace("d", "") })}</span><span class="n">${r === "all" ? tl("All") : r}</span></a>`)
     .join("");
 
   return page(
     "Dashboard",
-    `<p class="meta"><span><b>${num(contacts)}</b> contacts</span><span><b>${num(live)}</b> automations live</span><span><b>${num(open)}</b> conversations open for replies</span>${w.days ? `<span class="cmp">Arrows compare with the ${w.days} days before</span>` : ""}</p>
+    `<p class="meta"><span>${tl("<b>{n}</b> contacts", { n: num(contacts) })}</span><span>${tl("<b>{n}</b> automations live", { n: num(live) })}</span><span>${tl("<b>{n}</b> conversations open for replies", { n: num(open) })}</span>${
+      w.days ? `<span class="cmp">${tl("Arrows compare with the {n} days before", { n: w.days })}</span>` : ""
+    }</p>
 <div class="stats">${kpis}</div>
-<div class="cols"><div class="card"><div class="ph"><div><h2>Messages per ${weekly ? "week" : "day"}</h2></div>
-<div class="lgd"><span><i style="background:var(--pri)"></i>Received<b>${num(inNow.msgs)}</b></span><span><i style="background:var(--series2)"></i>Sent<b>${num(sentTotal)}</b></span></div></div>
+<div class="cols"><div class="card"><div class="ph"><div><h2>${weekly ? tl("Messages per week") : tl("Messages per day")}</h2></div>
+<div class="lgd"><span><i style="background:var(--pri)"></i>${tl("Received")}<b>${num(inNow.msgs)}</b></span><span><i style="background:var(--series2)"></i>${tl("Sent")}<b>${num(sentTotal)}</b></span></div></div>
 ${chart}</div>
-<div class="card"><div class="ph"><div><h2>What people did with your automation DMs</h2><p>Share of everyone who got one.</p></div></div>${funnel}</div></div>
-<div class="cols"><div class="card"><div class="ph"><div><h2>Top automations</h2></div><a href="/admin/automations">All automations</a></div>${topTable}</div>
-<div class="card"><div class="ph"><div><h2>What started them</h2><p>Automation runs by trigger.</p></div></div>${startRows || `<p class="none">No runs in this range.</p>`}${commentLine}</div></div>
+<div class="card"><div class="ph"><div><h2>${tl("What people did with your automation DMs")}</h2><p>${tl("Share of everyone who got one.")}</p></div></div>${funnel}</div></div>
+<div class="cols"><div class="card"><div class="ph"><div><h2>${tl("Top automations")}</h2></div><a href="/admin/automations">${tl("All automations")}</a></div>${topTable}</div>
+<div class="card"><div class="ph"><div><h2>${tl("What started them")}</h2><p>${tl("Automation runs by trigger.")}</p></div></div>${startRows || `<p class="none">${tl("No runs in this range.")}</p>`}${commentLine}</div></div>
 ${problemsCard}${CHART_JS}`,
     who,
     env,
-    { actions: `<nav class="seg" aria-label="Date range">${ranges}</nav>` },
+    { actions: `<nav class="seg" aria-label="${tl("Date range")}">${ranges}</nav>` },
   );
 }
