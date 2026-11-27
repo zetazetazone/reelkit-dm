@@ -4,7 +4,7 @@
 
 **Instagram DM automation you own.** Someone comments a keyword on your reel, and they get your DM with the link, in about a second. Story replies, DM keywords, a visual flow builder, a live inbox and your numbers are all included.
 
-It's open source and runs on your own Cloudflare account through Instagram's official API. Your contacts and conversations sit in your own database, and there is no per-contact pricing. If you've used Manychat for Instagram, you'll know your way around: Reelkit DM is a self-hosted alternative for one Instagram account.
+It's open source and runs on your own Cloudflare account through Instagram's official API. Your contacts and conversations sit in your own database, and there is no per-contact pricing: 1,000 automated DMs free, then one payment of US$29.99, forever. If you've used Manychat for Instagram, you'll know your way around: Reelkit DM is a self-hosted alternative for one Instagram account.
 
 **You don't need to know how to code.** One command sets it up and tells you what to click.
 
@@ -177,7 +177,7 @@ Then run `npm run update` again. Git combines the two by itself and only stops a
 
 **Do I need to code?** No. Setup is one command, and automations are built by clicking in the console.
 
-**What does it cost?** Reelkit DM is free. Cloudflare's free plan is enough to start; a busy account should use their $5 a month plan. The optional AI replies cost a few cents per conversation, paid to Anthropic.
+**What does it cost?** Your first 1,000 automated DMs are free. After that, one payment of US$29.99 unlocks it forever, with every update (Unlock, in the console). Your own replies in the Inbox, AI replies and tests never count. Cloudflare's free plan is enough to start; a busy account should use their $5 a month plan. The optional AI replies cost a few cents per conversation, paid to Anthropic.
 
 **Is this allowed by Instagram?** It uses only Instagram's official API, the same one other DM tools use, and follows its rules by design (see below). Staying inside them is still your responsibility.
 

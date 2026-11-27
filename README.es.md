@@ -4,7 +4,7 @@
 
 **Automatiza los DMs de Instagram con tu propia herramienta.** Alguien comenta una palabra clave en tu reel y recibe tu DM con el link en un segundo. También tienes respuestas a historias, palabras clave en DMs, un editor visual de flujos, una bandeja de entrada en vivo y tus números.
 
-Es de código abierto y funciona en tu propia cuenta de Cloudflare con la API oficial de Instagram. Tus contactos y conversaciones quedan en tu propia base de datos, y no pagas por contacto. Si usaste Manychat para Instagram, te vas a sentir en casa: Reelkit DM es una alternativa que instalas tú, para una cuenta de Instagram.
+Es de código abierto y funciona en tu propia cuenta de Cloudflare con la API oficial de Instagram. Tus contactos y conversaciones quedan en tu propia base de datos, y no pagas por contacto: 1.000 DMs automáticos gratis y luego un solo pago de 29,99 USD, para siempre. Si usaste Manychat para Instagram, te vas a sentir en casa: Reelkit DM es una alternativa que instalas tú, para una cuenta de Instagram.
 
 **No necesitas saber programar.** Un comando lo instala y te dice qué tocar.
 
@@ -175,7 +175,7 @@ Luego corre `npm run update` otra vez. Con Claude Code u otro agente de IA, solo
 
 **¿Necesito programar?** No. La instalación es un comando, y las automatizaciones se crean con clics en la consola.
 
-**¿Cuánto cuesta?** Reelkit DM es gratis. El plan gratis de Cloudflare alcanza para empezar; una cuenta con mucho movimiento debería usar su plan de 5 USD al mes. Las respuestas con IA (opcionales) cuestan unos centavos por conversación, que se pagan a Anthropic.
+**¿Cuánto cuesta?** Tus primeros 1.000 DMs automáticos son gratis. Después, un solo pago de 29,99 USD lo desbloquea para siempre, con todas las actualizaciones (Desbloquear, en la consola). Tus respuestas en la bandeja de entrada, las de la IA y las pruebas nunca cuentan. El plan gratis de Cloudflare alcanza para empezar; una cuenta con mucho movimiento debería usar su plan de 5 USD al mes. Las respuestas con IA (opcionales) cuestan unos centavos por conversación, que se pagan a Anthropic.
 
 **¿Instagram lo permite?** Usa solo la API oficial de Instagram, la misma que usan otras herramientas de DMs, y sigue sus reglas (mira abajo). Igual, respetarlas es tu responsabilidad.
 

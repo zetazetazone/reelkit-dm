@@ -7,7 +7,7 @@ import * as db from "./db";
 
 export const FREE_DMS = 1000;
 export const PRICE = "US$29.99";
-export const PAYMENT_LINK = "REPLACE_PAYMENT_LINK"; // https://buy.stripe.com/... (Reelkit's Stripe account)
+export const PAYMENT_LINK = "https://buy.stripe.com/aFabJ3dcg419cAh4oD6Vq00"; // Reelkit's Stripe account, US$29.99 once
 export const UNLOCK_SERVER = "https://unlock.reelkit.video";
 const PUBLIC_KEY = "FGmMgVPp0FRRDOauGc8a7PI3Bk0-J4n9KSp-NSeIhOU"; // Ed25519, raw 32 bytes, base64url
 
